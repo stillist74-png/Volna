@@ -122,6 +122,7 @@ main section:not([hidden]){animation:fd .3s}
 <h2>Тема</h2><div id="s-theme" class="row"></div>
 <h2>Цвет акцента</h2><div id="s-ac" class="row"></div>
 <h2>Вид списков</h2><div id="s-view" class="row"></div>
+<h2>Резервная копия</h2><div class="row"><button id="bk">Сохранить в файл</button><label class="btn">Загрузить из файла<input id="bkf" type="file" accept=".json,application/json" hidden></label></div><small id="bkm">В файл попадут плейлисты, избранное, профиль и настройки, но не сама музыка.</small>
 <h2>Эквалайзер</h2><div id="s-eq" class="row"></div><div id="eqs"></div>
 <p><small id="eqn">Плавный переход между треками появится в следующей версии.</small></p>
 </section>
@@ -300,6 +301,32 @@ if(fv.length){h.append(el('h2','','Любимое'));const r=el('div','row');for
 const tp=tracks.filter(t=>plays[t.id]).sort((x,y)=>plays[y.id]-plays[x.id]).slice(0,3);
 if(tp.length){h.append(el('h2','','Чаще всего слушаешь'));for(const t of tp){const r=el('div','track'),c=el('div','cover'),d=el('div');setCover(c,t);c.style.width='44px';d.append(el('b','',t.name));r.append(c,d,el('small','',plays[t.id]+' раз'));d.onclick=()=>play(t,tp);h.append(r)}}
 const e=el('button','fill','Изменить профиль');e.style.cssText='width:100%;margin-top:20px';e.onclick=()=>{draft=Object.assign({},prof);editing=true;renderProf()};h.append(e)}
+$('bk').onclick=()=>{
+const d={app:'volna',v:1,
+playlists:lists.map(p=>({n:p.name,t:plTracks(p).map(t=>t.name)})),
+fav:tracks.filter(t=>t.fav).map(t=>t.name),
+plays:Object.fromEntries(tracks.filter(t=>plays[t.id]).map(t=>[t.name,plays[t.id]])),
+lrc:Object.fromEntries(tracks.filter(t=>t.lrc).map(t=>[t.name,t.lrc])),
+prof,avatar:pref('avatar'),secs,
+set:{theme:pref('theme'),ac:pref('ac'),view:pref('view'),eq:pref('eq'),spd:pref('spd')}};
+const u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'})),l=document.createElement('a');
+l.href=u;l.download='volna-backup.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+$('bkm').textContent='Файл volna-backup.json сохранён в загрузки.'};
+$('bkf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+try{const d=JSON.parse(await f.text());if(d.app!=='volna')throw 0;
+const by=n=>tracks.find(t=>t.name===n);let miss=0;
+for(const p of d.playlists||[]){const ids=[];for(const n of p.t||[]){const t=by(n);t?ids.push(t.id):miss++}
+let l=lists.find(x=>x.name===p.n);if(!l){l={id:Date.now()+Math.random(),name:p.n,ids:[]};lists.push(l)}
+l.ids=[...new Set(l.ids.concat(ids))];put('p',l)}
+for(const n of d.fav||[]){const t=by(n);if(t){t.fav=true;put('t',t)}else miss++}
+for(const [n,c] of Object.entries(d.plays||{})){const t=by(n);if(t)plays[t.id]=Math.max(plays[t.id]||0,c)}pref('plays',JSON.stringify(plays));
+for(const [n,x] of Object.entries(d.lrc||{})){const t=by(n);if(t&&!t.lrc){t.lrc=x;put('t',t)}}
+if(d.prof)prof=Object.assign(prof,d.prof);pref('prof',JSON.stringify(prof));
+if(d.avatar)pref('avatar',d.avatar);if(d.secs>secs){secs=d.secs;pref('secs',secs)}
+for(const [k,v] of Object.entries(d.set||{}))if(v)pref(k,v);
+$('bkm').textContent='Готово. Не нашлось треков: '+miss+(miss?'. Добавь их и загрузи файл ещё раз.':'.')+' Тема и цвета применятся после перезапуска.';
+render();renderPl();if(!$('v-prof').hidden)renderProf()}
+catch(x){$('bkm').textContent='Не получилось прочитать файл: нужен volna-backup.json.'}};
 $('sort').onchange=render;$('qbtn').onclick=showQueue;
 const sv=pref('spd')||'1';a.defaultPlaybackRate=a.playbackRate=+sv;$('spd').value=sv;$('spd').onchange=e=>{a.defaultPlaybackRate=a.playbackRate=+e.target.value;pref('spd',e.target.value)};
 const sp=$('splash');setTimeout(()=>sp.classList.add('out'),2200);sp.onclick=()=>sp.classList.add('out');
@@ -307,4 +334,4 @@ const ac0=pref('ac')||ACS[0][0];color(ac0);acs(ac0);render();renderPl();
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
-</html>
+                                                                                                                </html>
