@@ -108,7 +108,7 @@ const x=b('Удалить трек',()=>{if(x.textContent!=='Удалить тр
 b('Закрыть',()=>s.hidden=true,'fill')}
 $('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').hidden=true};
 function play(t,q){
-cur=t;$('msg').textContent='';if(q)queue=q;plays[t.id]=(plays[t.id]||0)+1;pref('plays',JSON.stringify(plays));URL.revokeObjectURL(url);url=URL.createObjectURL(t.blob);a.src=url;eqApply();a.play().catch(()=>{});
+if(!xfSkip)stopX();cur=t;$('msg').textContent='';if(q)queue=q;plays[t.id]=(plays[t.id]||0)+1;pref('plays',JSON.stringify(plays));URL.revokeObjectURL(url);url=URL.createObjectURL(t.blob);a.src=url;eqApply();a.play().catch(()=>{});
 $('mini').hidden=false;$('mt').textContent=$('ft').textContent=t.name;setCover($('mc'),t);setCover($('big'),t);$('where').textContent=t.artist||'Сейчас играет';
 setHeart(!!t.fav);lyrics(t.lrc);render();
 if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:t.artist||''})}
@@ -122,13 +122,14 @@ lines.sort((x,y)=>x.t-y.t);const box=$('lyr');box.textContent='';
 for(const n of lines){const p=el('p','',n.text);p.onclick=()=>a.currentTime=n.t;box.append(p)}
 if(!lines.length)box.textContent=src?'В файле нет меток времени.':'Для этого трека нет текста. Загрузи файл .lrc кнопкой внизу.'}
 const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
-a.ontimeupdate=()=>{$('seek').max=a.duration||0;$('seek').value=a.currentTime;$('seek').style.setProperty('--p',(a.duration?a.currentTime/a.duration*100:0)+'%');$('time').textContent=fmt(a.currentTime)+' из '+fmt(a.duration);
+a.ontimeupdate=()=>{if(xfT&&canVol&&!xfOn&&!repeat&&!a.paused&&a.duration>xfT*2+1&&a.duration-a.currentTime<=xfT)startX();
+$('seek').max=a.duration||0;$('seek').value=a.currentTime;$('seek').style.setProperty('--p',(a.duration?a.currentTime/a.duration*100:0)+'%');$('time').textContent=fmt(a.currentTime)+' из '+fmt(a.duration);
 let i=-1;while(i+1<lines.length&&lines[i+1].t<=a.currentTime)i++;
 if(i!==active){const p=$('lyr').children;if(lines.length){p[active]?.classList.remove('now');active=i;if(p[i]){p[i].classList.add('now');$('lyr').scrollTop=p[i].offsetTop-$('lyr').offsetTop-90}}}};
-a.onplay=a.onpause=()=>{$('play').textContent=$('mp').textContent=a.paused?'▶':'❚❚';$('full').classList.toggle('playing',!a.paused)};
+a.onplay=a.onpause=()=>{if(xfOn&&a.paused&&performance.now()-xfT0>600)stopX();$('play').textContent=$('mp').textContent=a.paused?'▶':'❚❚';$('full').classList.toggle('playing',!a.paused)};
 a.onended=()=>{if(repeat){a.currentTime=0;a.play()}else step(1)};
 a.onerror=()=>{if(cur)$('msg').textContent='Этот файл не получилось открыть.'};
-const toggle=()=>a.paused?a.play():a.pause();
+const toggle=()=>{if(a.paused)a.play();else{stopX();a.pause()}};
 $('play').onclick=$('mp').onclick=toggle;$('next').onclick=$('mn').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
 $('seek').oninput=e=>a.currentTime=e.target.value;
 let pushed=false;
@@ -223,7 +224,7 @@ fav:tracks.filter(t=>t.fav).map(t=>t.name),
 plays:Object.fromEntries(tracks.filter(t=>plays[t.id]).map(t=>[t.name,plays[t.id]])),
 lrc:Object.fromEntries(tracks.filter(t=>t.lrc).map(t=>[t.name,t.lrc])),
 prof,avatar:pref('avatar'),secs,icon:pref('icon')};
-if(withSet)d.set={theme:pref('theme'),ac:pref('ac'),view:pref('view'),eq:pref('eq'),spd:pref('spd')};return d}
+if(withSet)d.set={theme:pref('theme'),ac:pref('ac'),view:pref('view'),eq:pref('eq'),spd:pref('spd'),xf:pref('xf')};return d}
 function applyBackup(d,rep){let miss=0;const by=n=>tracks.find(t=>t.name===n),keep=new Set(),A=Array.isArray,S=x=>typeof x==='string',O=x=>x&&typeof x==='object'&&!A(x);
 for(const p of (A(d.playlists)?d.playlists:[])){if(!p||!S(p.n))continue;const ids=[];for(const n of (A(p.t)?p.t:[])){const t=S(n)&&by(n);t?ids.push(t.id):miss++}
 let l=lists.find(x=>x.name===p.n);if(!l){l={id:Date.now()+Math.random(),name:p.n.slice(0,60),ids:[]};lists.push(l)}
@@ -238,7 +239,7 @@ for(const [n,x] of Object.entries(O(d.lrc)?d.lrc:{})){const t=by(n);if(t&&!t.lrc
 const q=d.prof;if(O(q)&&(rep||(+q.ts||0)>(prof.ts||0))){prof={name:S(q.name)?q.name.slice(0,30):'',bio:S(q.bio)?q.bio.slice(0,100):'',av:Number.isInteger(q.av)&&q.av>=-1&&q.av<AVC.length?q.av:0,st:q.st!==false,ts:+q.ts||0};pref('prof',JSON.stringify(prof));if(S(d.avatar)&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(d.avatar))pref('avatar',d.avatar)}
 if(Number.isFinite(d.secs)&&d.secs>secs){secs=d.secs;pref('secs',secs)}
 if(d.icon!=null&&d.icon!==''&&[0,1,2,3].includes(+d.icon)&&+d.icon!==icon)setIcon(+d.icon,true);
-if(O(d.set))for(const k of ['theme','ac','view','eq','spd']){const v=d.set[k];if(S(v)&&v&&v.length<300)pref(k,v)}
+if(O(d.set))for(const k of ['theme','ac','view','eq','spd','xf']){const v=d.set[k];if(S(v)&&v&&v.length<300)pref(k,v)}
 render();renderPl();if(!$('v-prof').hidden)renderProf();return miss}
 async function cloudUp(){await rest('/rest/v1/user_data?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:ses.uid,data:buildBackup(false),updated_at:new Date().toISOString()})})}
 async function cloudDown(){const r=await rest('/rest/v1/user_data?select=data&limit=1'),a=await r.json();if(!a.length)throw new Error('В облаке пока пусто: сначала отправь данные с другого устройства.');return applyBackup(a[0].data,true)}
@@ -289,6 +290,20 @@ for(const t of tracks){if(t.artist&&t.album&&t.cover)continue;const g=await tags
 if(!t.artist&&g.TPE1){t.artist=g.TPE1;ch=true}if(!t.album&&g.TALB){t.album=g.TALB;ch=true}if(!t.cover&&g.cover){t.cover=g.cover;ch=true}
 if(ch){put('t',t);n++}}
 render();renderPl();if(!$('v-prof').hidden)renderProf();$('rtm').textContent='Обновлено треков: '+n+'. Названия не менялись.'};
+let xfT=+pref('xf')||0,xfOn=false,xfSkip=false,xfId=0,xfG=null,xfU='',xfT0=0;
+const canVol=(()=>{try{a.volume=.5;const ok=a.volume===.5;a.volume=1;return ok}catch(e){return false}})();
+function stopX(){clearInterval(xfId);if(xfG){try{xfG.pause()}catch(e){}xfG.removeAttribute('src');xfG=null}if(xfU){URL.revokeObjectURL(xfU);xfU=''}if(xfOn){xfOn=false;a.volume=1}}
+function startX(){const q=queue.length?queue:tracks;if(q.length<2||!cur||!cur.blob)return;
+const from=cur,pos=a.currentTime,T=xfT*1000;xfOn=true;xfT0=performance.now();
+const g=new Audio();xfU=URL.createObjectURL(from.blob);g.src=xfU;xfG=g;
+g.onloadedmetadata=()=>{g.currentTime=Math.max(0,Math.min(pos+.15,(g.duration||pos)-.05));g.volume=1;
+if(ctx&&filt.length){try{ctx.createMediaElementSource(g).connect(filt[0])}catch(e){}}
+g.play().catch(()=>{})};
+a.volume=0;xfSkip=true;try{step(1)}finally{xfSkip=false}
+const t0=performance.now();xfId=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/T);
+if(xfG)xfG.volume=Math.cos(k*Math.PI/2);a.volume=Math.sin(k*Math.PI/2);if(k>=1)stopX()},50)}
+seg($('s-xf'),[['0','Выкл'],['2','2 с'],['4','4 с'],['6','6 с'],['10','10 с']],String(xfT),v=>{xfT=+v;pref('xf',v);if(!+v)stopX()});
+if(!canVol){$('xfn').textContent='На этом устройстве (iPhone) плавный переход недоступен: система не даёт менять громкость.';xfT=0;for(const b of $('s-xf').querySelectorAll('button'))b.disabled=true}
 $('sort').onchange=render;$('qbtn').onclick=showQueue;
 const sv=pref('spd')||'1';a.defaultPlaybackRate=a.playbackRate=+sv;$('spd').value=sv;$('spd').onchange=e=>{a.defaultPlaybackRate=a.playbackRate=+e.target.value;pref('spd',e.target.value)};
 const sp=$('splash');setTimeout(()=>sp.classList.add('out'),2200);sp.onclick=()=>sp.classList.add('out');
