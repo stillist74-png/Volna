@@ -292,7 +292,7 @@ AVC.forEach((c,i)=>{const d=el('button','dot'+(draft.av===i?' on':''));d.style.c
 h.append(el('h2','','Имя'));const ni=el('input','q');ni.maxLength=30;ni.value=draft.name;ni.oninput=()=>draft.name=ni.value;h.append(ni);
 h.append(el('h2','','О себе'));const bi=el('input','q'),cn=el('small','',draft.bio.length+' из 100');bi.maxLength=100;bi.value=draft.bio;bi.oninput=()=>{draft.bio=bi.value;cn.textContent=bi.value.length+' из 100'};h.append(bi);const cw=el('div');cw.style.textAlign='right';cw.append(cn);h.append(cw);
 const sr=el('div','head'),sw=el('button','sw'+(draft.st?' on':''));sw.setAttribute('aria-label','Показывать статистику');sw.onclick=()=>{draft.st=!draft.st;sw.classList.toggle('on',draft.st)};sr.append(el('span','','Показывать статистику'),sw);h.append(sr);
-const sv=el('button','fill','Сохранить');sv.style.cssText='width:100%;margin-top:12px';sv.onclick=()=>{prof=Object.assign({},draft,{name:draft.name.trim()});pref('prof',JSON.stringify(prof));editing=false;renderProf()};h.append(sv);return}
+const sv=el('button','fill','Сохранить');sv.style.cssText='width:100%;margin-top:12px';sv.onclick=()=>{prof=Object.assign({},draft,{name:draft.name.trim(),ts:Date.now()});pref('prof',JSON.stringify(prof));editing=false;renderProf()};h.append(sv);return}
 const hd=el('div','head'),g=el('button','','⚙');g.setAttribute('aria-label','Настройки');g.onclick=()=>document.querySelector('#tabs [data-t=set]').click();hd.append(el('h1','','Профиль'),g);h.append(hd);
 const top=el('div'),nm=el('div','',prof.name||'Твоё имя'),bio=el('div','',prof.bio||'Расскажи о себе');top.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px';nm.style.cssText='font:700 1.3rem Unbounded,Onest,sans-serif;margin-top:8px';bio.style.cssText='color:var(--mut);text-align:center';top.append(avEl(prof,112),nm,bio);h.append(top);
 if(prof.st){const c=el('div','cards');for(const [n,l] of [[tracks.length,'треков'],[lists.length,'плейлистов'],[hrs(secs),'в плеере']]){const d=el('div');d.append(el('b','',String(n)),el('small','',l));c.append(d)}c.style.margin='18px 0';h.append(c)}
@@ -300,33 +300,57 @@ const fv=tracks.filter(t=>t.fav).slice(0,4);
 if(fv.length){h.append(el('h2','','Любимое'));const r=el('div','row');for(const t of fv){const c=el('div','cover');setCover(c,t);c.style.width='72px';r.append(c)}h.append(r)}
 const tp=tracks.filter(t=>plays[t.id]).sort((x,y)=>plays[y.id]-plays[x.id]).slice(0,3);
 if(tp.length){h.append(el('h2','','Чаще всего слушаешь'));for(const t of tp){const r=el('div','track'),c=el('div','cover'),d=el('div');setCover(c,t);c.style.width='44px';d.append(el('b','',t.name));r.append(c,d,el('small','',plays[t.id]+' раз'));d.onclick=()=>play(t,tp);h.append(r)}}
-const e=el('button','fill','Изменить профиль');e.style.cssText='width:100%;margin-top:20px';e.onclick=()=>{draft=Object.assign({},prof);editing=true;renderProf()};h.append(e)}
-$('bk').onclick=()=>{
-const d={app:'volna',v:1,
+const e=el('button','fill','Изменить профиль');e.style.cssText='width:100%;margin-top:20px';e.onclick=()=>{draft=Object.assign({},prof);editing=true;renderProf()};h.append(e);cloudUI(h)}
+$('bk').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(buildBackup())],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='volna-backup.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('bkm').textContent='Файл volna-backup.json сохранён в загрузки.'};
+$('bkf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='volna')throw 0;const miss=applyBackup(d,false);$('bkm').textContent='Готово. Не нашлось треков: '+miss+(miss?'. Добавь их и загрузи файл ещё раз.':'.')+' Тема и цвета применятся после перезапуска.'}catch(x){$('bkm').textContent='Не получилось прочитать файл: нужен volna-backup.json.'}};
+const SB='https://atjsusagmmbyoiymsklo.supabase.co',KEY='sb_publishable_6ng_v3UZTeiEo6VwHSN38Q_pb0rxiIB';
+let ses=null,authOpen=false,cmsg='';
+try{ses=JSON.parse(pref('sb')||'null')}catch(e){}
+function setSes(j){ses=j&&j.access_token?{a:j.access_token,r:j.refresh_token,exp:Date.now()/1000+(j.expires_in||3600),email:(j.user&&j.user.email)||'',uid:j.user&&j.user.id}:null;pref('sb',ses?JSON.stringify(ses):'')}
+function ru(m){m=String(m||'');if(/Invalid login/i.test(m))return 'Неверная почта или пароль.';if(/already registered/i.test(m))return 'Такая почта уже зарегистрирована, нажми «Войти».';if(/at least/i.test(m))return 'Пароль должен быть не короче 6 символов.';if(/valid email|invalid format|Unable to validate/i.test(m))return 'Проверь, правильно ли написана почта.';if(/rate limit/i.test(m))return 'Слишком много попыток, подожди немного.';if(/Failed to fetch|NetworkError/i.test(m))return 'Нет связи с интернетом.';return m}
+async function fresh(){if(ses&&ses.exp<Date.now()/1000+60){try{const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:ses.r})}),j=await r.json();if(r.ok&&j.access_token)setSes(j);else if(r.status>=400&&r.status<500)setSes(null)}catch(e){}}}
+async function sbAuth(kind,email,pw){const r=await fetch(SB+(kind==='signup'?'/auth/v1/signup':'/auth/v1/token?grant_type=password'),{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})}),j=await r.json().catch(()=>({}));
+if(!r.ok)throw new Error(j.msg||j.error_description||j.message||'Ошибка '+r.status);
+if(!j.access_token)throw new Error('Supabase просит подтвердить почту. Выключи Confirm email в настройках Supabase.');setSes(j)}
+async function rest(path,opt){await fresh();if(!ses)throw new Error('Нужно войти заново.');const r=await fetch(SB+path,Object.assign({},opt,{headers:Object.assign({apikey:KEY,Authorization:'Bearer '+ses.a,'Content-Type':'application/json'},opt&&opt.headers)}));if(!r.ok)throw new Error('Облако ответило ошибкой '+r.status+'. Проверь, что SQL для таблицы выполнен.');return r}
+function buildBackup(withSet=true){const d={app:'volna',v:1,
 playlists:lists.map(p=>({n:p.name,t:plTracks(p).map(t=>t.name)})),
 fav:tracks.filter(t=>t.fav).map(t=>t.name),
 plays:Object.fromEntries(tracks.filter(t=>plays[t.id]).map(t=>[t.name,plays[t.id]])),
 lrc:Object.fromEntries(tracks.filter(t=>t.lrc).map(t=>[t.name,t.lrc])),
-prof,avatar:pref('avatar'),secs,
-set:{theme:pref('theme'),ac:pref('ac'),view:pref('view'),eq:pref('eq'),spd:pref('spd')}};
-const u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'})),l=document.createElement('a');
-l.href=u;l.download='volna-backup.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-$('bkm').textContent='Файл volna-backup.json сохранён в загрузки.'};
-$('bkf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-try{const d=JSON.parse(await f.text());if(d.app!=='volna')throw 0;
-const by=n=>tracks.find(t=>t.name===n);let miss=0;
+prof,avatar:pref('avatar'),secs};
+if(withSet)d.set={theme:pref('theme'),ac:pref('ac'),view:pref('view'),eq:pref('eq'),spd:pref('spd')};return d}
+function applyBackup(d,rep){let miss=0;const by=n=>tracks.find(t=>t.name===n),keep=new Set();
 for(const p of d.playlists||[]){const ids=[];for(const n of p.t||[]){const t=by(n);t?ids.push(t.id):miss++}
 let l=lists.find(x=>x.name===p.n);if(!l){l={id:Date.now()+Math.random(),name:p.n,ids:[]};lists.push(l)}
-l.ids=[...new Set(l.ids.concat(ids))];put('p',l)}
-for(const n of d.fav||[]){const t=by(n);if(t){t.fav=true;put('t',t)}else miss++}
-for(const [n,c] of Object.entries(d.plays||{})){const t=by(n);if(t)plays[t.id]=Math.max(plays[t.id]||0,c)}pref('plays',JSON.stringify(plays));
+l.ids=rep?ids:[...new Set(l.ids.concat(ids))];keep.add(l);put('p',l)}
+if(rep){for(const l of lists.filter(x=>!keep.has(x)))del('p',l.id);lists=lists.filter(x=>keep.has(x));openPl=null}
+const fs=new Set(d.fav||[]);
+for(const t of tracks){const f=fs.has(t.name);if(rep?!!t.fav!==f:f&&!t.fav){t.fav=f;put('t',t)}}
+for(const n of fs)if(!by(n))miss++;
+if(rep)plays={};
+for(const [n,c] of Object.entries(d.plays||{})){const t=by(n);if(t)plays[t.id]=rep?c:Math.max(plays[t.id]||0,c)}pref('plays',JSON.stringify(plays));
 for(const [n,x] of Object.entries(d.lrc||{})){const t=by(n);if(t&&!t.lrc){t.lrc=x;put('t',t)}}
-if(d.prof)prof=Object.assign(prof,d.prof);pref('prof',JSON.stringify(prof));
-if(d.avatar)pref('avatar',d.avatar);if(d.secs>secs){secs=d.secs;pref('secs',secs)}
-for(const [k,v] of Object.entries(d.set||{}))if(v)pref(k,v);
-$('bkm').textContent='Готово. Не нашлось треков: '+miss+(miss?'. Добавь их и загрузи файл ещё раз.':'.')+' Тема и цвета применятся после перезапуска.';
-render();renderPl();if(!$('v-prof').hidden)renderProf()}
-catch(x){$('bkm').textContent='Не получилось прочитать файл: нужен volna-backup.json.'}};
+if(d.prof&&(rep||(d.prof.ts||0)>(prof.ts||0))){prof=Object.assign({name:'',bio:'',av:0,st:true},d.prof);pref('prof',JSON.stringify(prof));if(d.avatar)pref('avatar',d.avatar)}
+if(d.secs>secs){secs=d.secs;pref('secs',secs)}
+if(d.set)for(const [k,v] of Object.entries(d.set))if(v)pref(k,v);
+render();renderPl();if(!$('v-prof').hidden)renderProf();return miss}
+async function cloudUp(){await rest('/rest/v1/user_data?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:ses.uid,data:buildBackup(false),updated_at:new Date().toISOString()})})}
+async function cloudDown(){const r=await rest('/rest/v1/user_data?select=data&limit=1'),a=await r.json();if(!a.length)throw new Error('В облаке пока пусто: сначала отправь данные с другого устройства.');return applyBackup(a[0].data,true)}
+function cloudUI(h){h.append(el('h2','','Облако (по желанию)'));const box=el('div'),msg=el('small','',cmsg);msg.style.cssText='display:block;margin:8px 0';
+if(ses){box.append(el('div','','Аккаунт: '+ses.email));
+const r=el('div','row'),up=el('button','','Отправить в облако'),dn=el('button','','Получить из облака'),out=el('button','','Выйти');
+const run=(fn,ok)=>async()=>{msg.textContent='Подожди…';try{msg.textContent=ok(await fn())}catch(e){msg.textContent=ru(e.message)}cmsg=msg.textContent};
+up.onclick=run(cloudUp,()=>'Отправлено. На другом устройстве нажми «Получить из облака».');
+dn.onclick=run(cloudDown,m=>'Готово. Не нашлось треков: '+m+(m?'. Добавь их и получи данные ещё раз.':'.'));
+out.onclick=()=>{setSes(null);cmsg='';authOpen=false;renderProf()};
+r.append(up,dn,out);box.append(r)}
+else if(!authOpen){const b=el('button','','Войти или создать аккаунт');b.onclick=()=>{authOpen=true;renderProf()};const n=el('small','','Нужен только чтобы связать несколько устройств. Без него всё работает.');n.style.cssText='display:block;margin-bottom:10px';box.append(n,b)}
+else{const em=el('input','q'),pw=el('input','q');em.type='email';em.placeholder='Почта';em.autocomplete='email';pw.type='password';pw.placeholder='Пароль (от 6 символов)';pw.autocomplete='current-password';pw.style.marginTop='8px';
+const r=el('div','row'),a=el('button','fill','Войти'),b=el('button','','Создать аккаунт');
+const go=k=>async()=>{msg.textContent='Подожди…';try{await sbAuth(k,em.value.trim(),pw.value);cmsg='';renderProf()}catch(e){msg.textContent=ru(e.message);cmsg=msg.textContent}};
+a.onclick=go('login');b.onclick=go('signup');r.append(a,b);box.append(em,pw,r)}
+box.append(msg);h.append(box)}
 $('sort').onchange=render;$('qbtn').onclick=showQueue;
 const sv=pref('spd')||'1';a.defaultPlaybackRate=a.playbackRate=+sv;$('spd').value=sv;$('spd').onchange=e=>{a.defaultPlaybackRate=a.playbackRate=+e.target.value;pref('spd',e.target.value)};
 const sp=$('splash');setTimeout(()=>sp.classList.add('out'),2200);sp.onclick=()=>sp.classList.add('out');
@@ -334,4 +358,4 @@ const ac0=pref('ac')||ACS[0][0];color(ac0);acs(ac0);render();renderPl();
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
-                                                                                                                </html>
+</html>
