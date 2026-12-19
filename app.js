@@ -66,7 +66,7 @@ const x=b('Удалить трек',()=>{if(x.textContent!=='Удалить тр
 b('Закрыть',()=>s.hidden=true,'fill')}
 $('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').hidden=true};
 function play(t,q){
-cur=t;if(q)queue=q;plays[t.id]=(plays[t.id]||0)+1;pref('plays',JSON.stringify(plays));URL.revokeObjectURL(url);url=URL.createObjectURL(t.blob);a.src=url;eqApply();a.play().catch(()=>{});
+cur=t;$('msg').textContent='';if(q)queue=q;plays[t.id]=(plays[t.id]||0)+1;pref('plays',JSON.stringify(plays));URL.revokeObjectURL(url);url=URL.createObjectURL(t.blob);a.src=url;eqApply();a.play().catch(()=>{});
 $('mini').hidden=false;$('mt').textContent=$('ft').textContent=t.name;setCover($('mc'),t);setCover($('big'),t);$('where').textContent=t.artist||'Сейчас играет';
 $('like').textContent=$('mh').textContent=t.fav?'♥':'♡';lyrics(t.lrc);render();
 if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:t.artist||''})}
@@ -89,7 +89,11 @@ a.onerror=()=>{if(cur)$('msg').textContent='Этот файл не получи�
 const toggle=()=>a.paused?a.play():a.pause();
 $('play').onclick=$('mp').onclick=toggle;$('next').onclick=$('mn').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
 $('seek').oninput=e=>a.currentTime=e.target.value;
-$('open').onclick=()=>$('full').hidden=false;$('close').onclick=()=>$('full').hidden=true;
+let pushed=false;
+function openFull(){$('full').hidden=false;if(!pushed){history.pushState({f:1},'');pushed=true}}
+function closeFull(){$('full').hidden=true;if(pushed){pushed=false;history.back()}}
+addEventListener('popstate',()=>{if(!$('full').hidden){pushed=false;$('full').hidden=true}});
+$('open').onclick=openFull;$('close').onclick=closeFull;
 $('txt').onclick=()=>{const on=$('lyr').hidden;$('lyr').hidden=!on;$('big').hidden=on;$('txt').textContent=on?'Обложка':'Текст'};
 $('sh').onclick=e=>{shuffle=!shuffle;e.target.classList.toggle('on',shuffle)};
 $('rep').onclick=e=>{repeat=!repeat;e.target.classList.toggle('on',repeat)};
@@ -175,21 +179,21 @@ plays:Object.fromEntries(tracks.filter(t=>plays[t.id]).map(t=>[t.name,plays[t.id
 lrc:Object.fromEntries(tracks.filter(t=>t.lrc).map(t=>[t.name,t.lrc])),
 prof,avatar:pref('avatar'),secs,icon:pref('icon')};
 if(withSet)d.set={theme:pref('theme'),ac:pref('ac'),view:pref('view'),eq:pref('eq'),spd:pref('spd')};return d}
-function applyBackup(d,rep){let miss=0;const by=n=>tracks.find(t=>t.name===n),keep=new Set();
-for(const p of d.playlists||[]){const ids=[];for(const n of p.t||[]){const t=by(n);t?ids.push(t.id):miss++}
-let l=lists.find(x=>x.name===p.n);if(!l){l={id:Date.now()+Math.random(),name:p.n,ids:[]};lists.push(l)}
+function applyBackup(d,rep){let miss=0;const by=n=>tracks.find(t=>t.name===n),keep=new Set(),A=Array.isArray,S=x=>typeof x==='string',O=x=>x&&typeof x==='object'&&!A(x);
+for(const p of (A(d.playlists)?d.playlists:[])){if(!p||!S(p.n))continue;const ids=[];for(const n of (A(p.t)?p.t:[])){const t=S(n)&&by(n);t?ids.push(t.id):miss++}
+let l=lists.find(x=>x.name===p.n);if(!l){l={id:Date.now()+Math.random(),name:p.n.slice(0,60),ids:[]};lists.push(l)}
 l.ids=rep?ids:[...new Set(l.ids.concat(ids))];keep.add(l);put('p',l)}
 if(rep){for(const l of lists.filter(x=>!keep.has(x)))del('p',l.id);lists=lists.filter(x=>keep.has(x));openPl=null}
-const fs=new Set(d.fav||[]);
+const fs=new Set((A(d.fav)?d.fav:[]).filter(S));
 for(const t of tracks){const f=fs.has(t.name);if(rep?!!t.fav!==f:f&&!t.fav){t.fav=f;put('t',t)}}
 for(const n of fs)if(!by(n))miss++;
 if(rep)plays={};
-for(const [n,c] of Object.entries(d.plays||{})){const t=by(n);if(t)plays[t.id]=rep?c:Math.max(plays[t.id]||0,c)}pref('plays',JSON.stringify(plays));
-for(const [n,x] of Object.entries(d.lrc||{})){const t=by(n);if(t&&!t.lrc){t.lrc=x;put('t',t)}}
-if(d.prof&&(rep||(d.prof.ts||0)>(prof.ts||0))){prof=Object.assign({name:'',bio:'',av:0,st:true},d.prof);pref('prof',JSON.stringify(prof));if(d.avatar)pref('avatar',d.avatar)}
-if(d.secs>secs){secs=d.secs;pref('secs',secs)}
-if(d.icon!==undefined&&d.icon!==''&&+d.icon!==icon)setIcon(+d.icon,true);
-if(d.set)for(const [k,v] of Object.entries(d.set))if(v)pref(k,v);
+for(const [n,c] of Object.entries(O(d.plays)?d.plays:{})){const t=by(n);if(t&&Number.isFinite(c))plays[t.id]=rep?c:Math.max(plays[t.id]||0,c)}pref('plays',JSON.stringify(plays));
+for(const [n,x] of Object.entries(O(d.lrc)?d.lrc:{})){const t=by(n);if(t&&!t.lrc&&S(x)){t.lrc=x;put('t',t)}}
+const q=d.prof;if(O(q)&&(rep||(+q.ts||0)>(prof.ts||0))){prof={name:S(q.name)?q.name.slice(0,30):'',bio:S(q.bio)?q.bio.slice(0,100):'',av:Number.isInteger(q.av)&&q.av>=-1&&q.av<AVC.length?q.av:0,st:q.st!==false,ts:+q.ts||0};pref('prof',JSON.stringify(prof));if(S(d.avatar)&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(d.avatar))pref('avatar',d.avatar)}
+if(Number.isFinite(d.secs)&&d.secs>secs){secs=d.secs;pref('secs',secs)}
+if(d.icon!=null&&d.icon!==''&&[0,1,2,3].includes(+d.icon)&&+d.icon!==icon)setIcon(+d.icon,true);
+if(O(d.set))for(const k of ['theme','ac','view','eq','spd']){const v=d.set[k];if(S(v)&&v&&v.length<300)pref(k,v)}
 render();renderPl();if(!$('v-prof').hidden)renderProf();return miss}
 async function cloudUp(){await rest('/rest/v1/user_data?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:ses.uid,data:buildBackup(false),updated_at:new Date().toISOString()})})}
 async function cloudDown(){const r=await rest('/rest/v1/user_data?select=data&limit=1'),a=await r.json();if(!a.length)throw new Error('В облаке пока пусто: сначала отправь данные с другого устройства.');return applyBackup(a[0].data,true)}
