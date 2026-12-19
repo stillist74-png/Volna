@@ -16,8 +16,36 @@ function setHeart(on){for(const id of ['like','mh']){$(id).textContent=on?'♥':
 const cvu=new Map();
 function setCover(e,t){if(t.cover){if(!cvu.has(t))cvu.set(t,URL.createObjectURL(t.cover));e.style.background='center/cover url('+cvu.get(t)+')'}else art(e,t.name)}
 const dec=d=>{const k=d[0],b=d.subarray(1);let l=k===0?'windows-1251':k===3?'utf-8':'utf-16le';if(k===1&&b[0]===0xFE&&b[1]===0xFF)l='utf-16be';if(k===2)l='utf-16be';try{return new TextDecoder(l).decode(b).replace(/\0/g,'').trim()}catch(e){return''}};
+const utf8=b=>new TextDecoder('utf-8').decode(b);
+async function tagsFlac(f){const o={};let pos=4;
+for(let n=0;n<64;n++){const h=new Uint8Array(await f.slice(pos,pos+4).arrayBuffer());if(h.length<4)break;
+const last=h[0]&128,type=h[0]&127,len=(h[1]<<16)|(h[2]<<8)|h[3];pos+=4;
+if((type===4||type===6)&&len<6e6){const d=new Uint8Array(await f.slice(pos,pos+len).arrayBuffer()),dv=new DataView(d.buffer);
+if(type===4){let p=4+dv.getUint32(0,true);const c=dv.getUint32(p,true);p+=4;
+for(let i=0;i<c&&p+4<=d.length;i++){const l=dv.getUint32(p,true);p+=4;const kv=utf8(d.subarray(p,p+l));p+=l;const e=kv.indexOf('=');
+if(e>0){const k=kv.slice(0,e).toUpperCase(),v=kv.slice(e+1);if(k==='TITLE')o.TIT2=v;else if(k==='ARTIST'&&!o.TPE1)o.TPE1=v;else if(k==='ALBUM')o.TALB=v}}}
+else if(!o.cover){let p=4;const ml=dv.getUint32(p);p+=4;const mime=String.fromCharCode(...d.subarray(p,p+ml));p+=ml;const dl=dv.getUint32(p);p+=4+dl+16;const il=dv.getUint32(p);p+=4;
+if(il&&p+il<=d.length)o.cover=new Blob([d.slice(p,p+il)],{type:mime.includes('/')?mime:'image/jpeg'})}}
+pos+=len;if(last)break}
+return o}
+function mp4kids(d,s,e){const out=[];let p=s;while(p+8<=e){const sz=new DataView(d.buffer,d.byteOffset+p,4).getUint32(0),t=String.fromCharCode(d[p+4],d[p+5],d[p+6],d[p+7]);if(sz<8||p+sz>e)break;out.push([t,p+8,p+sz]);p+=sz}return out}
+function mp4tags(d,o){const f1=(s,e,n)=>mp4kids(d,s,e).find(k=>k[0]===n);
+const u=f1(0,d.length,'udta'),m=u&&f1(u[1],u[2],'meta'),il=m&&f1(m[1]+4,m[2],'ilst');if(!il)return;
+for(const [t,s,e] of mp4kids(d,il[1],il[2])){const dt=f1(s,e,'data');if(!dt)continue;
+const fl=(d[dt[1]+1]<<16)|(d[dt[1]+2]<<8)|d[dt[1]+3],pl=d.subarray(dt[1]+8,dt[2]);
+if(t==='covr'){if(!o.cover&&pl.length)o.cover=new Blob([pl.slice()],{type:fl===14?'image/png':'image/jpeg'})}
+else if(t==='\xa9nam')o.TIT2=utf8(pl);else if(t==='\xa9ART')o.TPE1=utf8(pl);else if(t==='aART'){if(!o.TPE1)o.AA=utf8(pl)}else if(t==='\xa9alb')o.TALB=utf8(pl)}
+if(!o.TPE1&&o.AA)o.TPE1=o.AA}
+async function tagsMp4(f){const o={};let pos=0;
+for(let n=0;n<40;n++){const h=new Uint8Array(await f.slice(pos,pos+16).arrayBuffer());if(h.length<8)break;const dv=new DataView(h.buffer);let sz=dv.getUint32(0),hl=8;const t=String.fromCharCode(h[4],h[5],h[6],h[7]);
+if(sz===1&&h.length>=16){sz=Number(dv.getBigUint64(8));hl=16}else if(sz===0)sz=f.size-pos;if(sz<hl)break;
+if(t==='moov'&&sz<2e7){mp4tags(new Uint8Array(await f.slice(pos+hl,pos+sz).arrayBuffer()),o);break}
+pos+=sz}
+return o}
 async function tags(f){try{
 const h=new Uint8Array(await f.slice(0,10).arrayBuffer());
+if(String.fromCharCode(h[0],h[1],h[2],h[3])==='fLaC')return await tagsFlac(f);
+if(String.fromCharCode(h[4],h[5],h[6],h[7])==='ftyp')return await tagsMp4(f);
 if(String.fromCharCode(h[0],h[1],h[2])!=='ID3')return{};
 const ver=h[3],size=(h[6]<<21)|(h[7]<<14)|(h[8]<<7)|h[9];
 const u=new Uint8Array(await f.slice(10,10+Math.min(size,6e6)).arrayBuffer()),dv=new DataView(u.buffer),o={};
@@ -256,6 +284,11 @@ const b=location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,''),m={name:'
 ml.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}))}
 setIcon(icon,false);
 for(const b of document.querySelectorAll('#set-seg button'))b.onclick=()=>{for(const x of document.querySelectorAll('#set-seg button'))x.classList.toggle('on',x===b);$('set-a').hidden=b.dataset.p!=='a';$('set-b').hidden=b.dataset.p!=='b'};
+$('rt').onclick=async()=>{let n=0;$('rtm').textContent='Читаю…';
+for(const t of tracks){if(t.artist&&t.album&&t.cover)continue;const g=await tags(t.blob);let ch=false;
+if(!t.artist&&g.TPE1){t.artist=g.TPE1;ch=true}if(!t.album&&g.TALB){t.album=g.TALB;ch=true}if(!t.cover&&g.cover){t.cover=g.cover;ch=true}
+if(ch){put('t',t);n++}}
+render();renderPl();if(!$('v-prof').hidden)renderProf();$('rtm').textContent='Обновлено треков: '+n+'. Названия не менялись.'};
 $('sort').onchange=render;$('qbtn').onclick=showQueue;
 const sv=pref('spd')||'1';a.defaultPlaybackRate=a.playbackRate=+sv;$('spd').value=sv;$('spd').onchange=e=>{a.defaultPlaybackRate=a.playbackRate=+e.target.value;pref('spd',e.target.value)};
 const sp=$('splash');setTimeout(()=>sp.classList.add('out'),2200);sp.onclick=()=>sp.classList.add('out');
