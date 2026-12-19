@@ -338,14 +338,14 @@ render();renderPl();if(!$('v-prof').hidden)renderProf();return miss}
 async function cloudUp(){await rest('/rest/v1/user_data?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:ses.uid,data:buildBackup(false),updated_at:new Date().toISOString()})})}
 async function cloudDown(){const r=await rest('/rest/v1/user_data?select=data&limit=1'),a=await r.json();if(!a.length)throw new Error('В облаке пока пусто: сначала отправь данные с другого устройства.');return applyBackup(a[0].data,true)}
 function cloudUI(h){h.append(el('h2','','Облако (по желанию)'));const box=el('div'),msg=el('small','',cmsg);msg.style.cssText='display:block;margin:8px 0';
-if(ses){box.append(el('div','','Аккаунт: '+ses.email));
+if(ses){box.append(el('div','','Аккаунт: '+ses.email));const nt=el('small','','В облако уходят только плейлисты, избранное, профиль и тексты песен. Сами треки не передаются, в том числе те, что не в избранном. На другом устройстве сначала добавь те же файлы через «+ Музыка», потом нажми «Получить из облака».');nt.style.cssText='display:block;margin:8px 0';box.append(nt);
 const r=el('div','row'),up=el('button','','Отправить в облако'),dn=el('button','','Получить из облака'),out=el('button','','Выйти');
 const run=(fn,ok)=>async()=>{msg.textContent='Подожди…';try{msg.textContent=ok(await fn())}catch(e){msg.textContent=ru(e.message)}cmsg=msg.textContent};
-up.onclick=run(cloudUp,()=>'Отправлено. На другом устройстве нажми «Получить из облака».');
+up.onclick=run(cloudUp,()=>'Отправлено: плейлисты, избранное, профиль и тексты. Саму музыку добавь на другом устройстве заранее.');
 dn.onclick=run(cloudDown,m=>'Готово. Не нашлось треков: '+m+(m?'. Добавь их и получи данные ещё раз.':'.'));
 out.onclick=()=>{setSes(null);cmsg='';authOpen=false;renderProf()};
 r.append(up,dn,out);box.append(r)}
-else if(!authOpen){const b=el('button','','Войти или создать аккаунт');b.onclick=()=>{authOpen=true;renderProf()};const n=el('small','','Нужен только чтобы связать несколько устройств. Без него всё работает.');n.style.cssText='display:block;margin-bottom:10px';box.append(n,b)}
+else if(!authOpen){const b=el('button','','Войти или создать аккаунт');b.onclick=()=>{authOpen=true;renderProf()};const n=el('small','','Нужен только чтобы связать несколько устройств. Без него всё работает. Музыка между устройствами не передаётся: только плейлисты, избранное, профиль и тексты.');n.style.cssText='display:block;margin-bottom:10px';box.append(n,b)}
 else{const em=el('input','q'),pw=el('input','q');em.type='email';em.placeholder='Почта';em.autocomplete='email';pw.type='password';pw.placeholder='Пароль (от 6 символов)';pw.autocomplete='current-password';pw.style.marginTop='8px';
 const r=el('div','row'),a=el('button','fill','Войти'),b=el('button','','Создать аккаунт');
 const go=k=>async()=>{msg.textContent='Подожди…';try{await sbAuth(k,em.value.trim(),pw.value);cmsg='';renderProf()}catch(e){msg.textContent=ru(e.message);cmsg=msg.textContent}};
