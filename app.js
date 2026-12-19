@@ -51,7 +51,19 @@ function renderPl(){
 const g=$('pllist'),box=$('pltr');g.textContent=box.textContent='';
 $('plback').hidden=$('pldel').hidden=box.hidden=!openPl;g.hidden=!!openPl;$('pladd').hidden=!!openPl;
 $('plt').textContent=openPl?openPl.name:'Плейлисты';
-if(openPl){const s=plTracks(openPl);box.className=view()==='grid'?'grid':'';for(const t of s)box.append(trackRow(t,s));if(!s.length)box.append(el('p','','Пусто. Добавь треки через ⋯ в библиотеке.'));return}
+if(openPl){openPl.ids=openPl.ids.filter(i=>tracks.some(t=>t.id===i));const s=plTracks(openPl);box.className='';
+const top=el('div','row'),ni=el('input','q'),sv=el('button','','Сохранить название'),pm=el('small','');
+ni.value=openPl.name;ni.maxLength=40;ni.style.cssText='flex:1;min-width:0';
+sv.onclick=()=>{const n=ni.value.trim();if(!n)return;if(lists.some(l=>l!==openPl&&l.name===n)){pm.textContent='Плейлист с таким названием уже есть.';return}openPl.name=n;put('p',openPl);renderPl()};
+top.append(ni,sv);box.append(top,pm);
+if(s.length){const pb=el('button','fill','▶ Слушать');pb.style.cssText='width:100%;margin:8px 0';pb.onclick=()=>play(s[0],s.slice());box.append(pb)}
+s.forEach((t,i)=>{const r=trackRow(t,s),u=el('button','','▲'),dn=el('button','','▼');
+u.setAttribute('aria-label','Выше');dn.setAttribute('aria-label','Ниже');u.style.cssText=dn.style.cssText='padding:8px;min-width:40px';
+u.disabled=i===0;dn.disabled=i===s.length-1;
+u.onclick=()=>{const x=openPl.ids;[x[i-1],x[i]]=[x[i],x[i-1]];put('p',openPl);renderPl()};
+dn.onclick=()=>{const x=openPl.ids;[x[i+1],x[i]]=[x[i],x[i+1]];put('p',openPl);renderPl()};
+r.append(u,dn);box.append(r)});
+if(!s.length)box.append(el('p','','Пусто. Добавь треки через ⋯ в библиотеке.'));return}
 for(const p of lists){const c=el('div','track'),cv=el('div','cover'),d=el('div'),f=plTracks(p)[0];f?setCover(cv,f):art(cv,p.name);
 d.append(el('b','',p.name),el('small','',p.ids.length+' тр.'));c.append(cv,d);c.onclick=()=>{openPl=p;renderPl()};c.style.cursor='pointer';g.append(c)}
 if(!lists.length)g.append(el('p','','Плейлистов пока нет. Нажми «+».'))}
@@ -104,7 +116,7 @@ $('lrc').onchange=async e=>{const f=e.target.files[0],t=cur;if(!f||!t)return;t.l
 $('q').oninput=render;
 for(const [id,v] of [['all',false],['fav',true]])$(id).onclick=()=>{onlyFav=v;$('all').classList.toggle('on',!v);$('fav').classList.toggle('on',v);render()};
 $('pladd').onclick=()=>{$('plnew').hidden=false;$('plname').focus()};
-$('plok').onclick=()=>{const n=$('plname').value.trim();if(!n)return;const p={id:Date.now()+Math.random(),name:n,ids:[]};lists.push(p);put('p',p);$('plname').value='';$('plnew').hidden=true;renderPl()};
+$('plok').onclick=()=>{const n=$('plname').value.trim();if(!n)return;if(lists.some(l=>l.name===n)){$('plname').value='';$('plname').placeholder='Такое название уже есть';return}const p={id:Date.now()+Math.random(),name:n,ids:[]};lists.push(p);put('p',p);$('plname').value='';$('plnew').hidden=true;renderPl()};
 $('plback').onclick=()=>{openPl=null;renderPl()};
 $('pldel').onclick=e=>{if(e.target.textContent==='Удалить плейлист'){e.target.textContent='Точно удалить? Нажми ещё раз';return}
 lists=lists.filter(p=>p!==openPl);del('p',openPl.id);openPl=null;e.target.textContent='Удалить плейлист';renderPl()};
