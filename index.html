@@ -108,6 +108,30 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .sw{width:50px;height:30px;border-radius:15px;background:color-mix(in srgb,var(--text) 18%,transparent);padding:0;min-height:30px;min-width:50px;position:relative;border:0}.sw.on{background:var(--grad)}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}.sw.on::after{left:23px}
 [hidden]{display:none!important}
+.ovl{position:fixed;inset:0;z-index:6;overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));background:radial-gradient(120% 50% at 50% -8%,var(--bg2),transparent 70%),var(--bg);animation:sl .3s cubic-bezier(.2,.8,.2,1)}
+.ovl>.head{position:sticky;top:0;z-index:2;padding:4px 0;background:var(--bg)}
+.erow{display:flex;gap:6px;align-items:center;margin:6px 0;padding:6px;border-radius:20px;border:1px solid transparent}
+.erow.sel{background:color-mix(in srgb,var(--ac) 12%,transparent);border-color:color-mix(in srgb,var(--ac) 40%,transparent)}
+.erow input{min-height:42px;padding:6px 10px;border-radius:14px;min-width:0}
+.et{width:96px;flex:none;font-variant-numeric:tabular-nums;text-align:center}.ex{flex:1}
+.erow button{min-width:40px;min-height:40px;padding:0;border-radius:50%;flex:none}
+textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:12px 14px;width:100%;min-height:120px;-webkit-user-select:text;user-select:text}
+.chart{display:flex;align-items:flex-end;gap:6px;height:140px;margin:10px 0 6px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.chart .bar{width:100%;border-radius:8px 8px 4px 4px;background:var(--grad);min-height:3px;margin:3px 0}
+.chart small{font-size:.66rem;white-space:nowrap}
+.trow{display:flex;align-items:center;gap:10px;margin:10px 0}.trow .tn{width:34%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+.trow .tb{flex:1;height:10px;border-radius:5px;background:color-mix(in srgb,var(--text) 10%,transparent)}.trow .tb i{display:block;height:100%;border-radius:5px;background:var(--grad)}
+.achg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.achv{padding:14px;border-radius:22px;border:1px solid var(--bd);background:var(--card)}.achv.lock{opacity:.6}
+.achv.done{border-color:color-mix(in srgb,var(--ac) 50%,transparent);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.achv b{display:block;margin-top:4px}.achv small{display:block}.achv>div:first-child{font-size:1.6rem}
+.achv .pb{height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 12%,transparent);margin-top:8px}.achv .pb i{display:block;height:100%;border-radius:3px;background:var(--grad)}
+#toast2{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9;padding:14px 18px;border-radius:22px;background:var(--text);color:var(--bg);font-weight:700;animation:up .3s}
+.res{padding:14px 16px;border-radius:22px;border:1px solid var(--bd);background:var(--card);margin:10px 0;cursor:pointer}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.75rem;font-weight:700;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--act);margin:0 6px 4px 0}
+.lg{padding:10px 0;border-bottom:1px solid var(--bd);font-size:.9rem;word-break:break-word}
+#lyr p.plain{color:var(--text);font-size:1.1rem;font-weight:500;cursor:default}
 .lrow{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:var(--card);border:1px solid var(--bd);border-radius:24px;margin:10px 0;font-weight:600}
 html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition:none!important}
 html.rm .w{stroke-dashoffset:0!important}
@@ -168,10 +192,18 @@ main section:not([hidden]){animation:fd .3s}
 <h2>Иконка приложения</h2><div id="s-ic"></div><small class="hint">Иконка меняется в приложении, на заставке и во вкладке браузера. Значок на главном экране Android обновляет сам и не всегда сразу: если не поменялся, удали приложение и установи заново.</small>
 </div>
 <div id="set-b" hidden>
+<h2>Тексты из интернета</h2>
+<div class="lrow"><span>Искать тексты в интернете</span><button id="lsOn" class="sw" aria-label="Искать тексты в интернете"></button></div>
+<div id="s-src" class="row"></div>
+<input id="srcUrl" class="q" placeholder="https://адрес-сервера-lrclib" hidden>
+<small class="hint">Выключено по умолчанию. Когда включено, название и исполнитель трека отправляются выбранному серверу только при нажатии «Найти текст». Тексты принадлежат правообладателям: используй их для личного прослушивания.</small>
 <h2>Теги треков</h2><button id="rt">Обновить теги из файлов</button><small id="rtm" class="hint">Подтянет исполнителя, альбом и обложку для уже добавленных треков (mp3, m4a, flac). Названия не меняются.</small>
 <h2>Резервная копия</h2><div class="bkrow"><button id="bk">Сохранить в файл</button><label class="btn">Загрузить из файла<input id="bkf" type="file" accept=".json,application/json" hidden></label></div><small id="bkm">В файл попадут плейлисты, избранное, профиль и настройки, но не сама музыка.</small>
 <h2>Плавный переход</h2><div id="s-xf" class="row"></div><small id="xfn" class="hint">Конец одного трека плавно переходит в начало следующего. Работает, когда в очереди больше одного трека.</small>
 <div class="glass" style="margin-top:24px"><h2 style="margin-top:0">Эквалайзер</h2><div id="s-eq" class="row"></div><div id="eqs"></div><small id="eqn">Выбери пресет или двигай ползунки. Если эквалайзер включён, на iPhone музыка может останавливаться при блокировке экрана.</small></div>
+<h2>Журнал и отчёт об ошибках</h2>
+<div class="bkrow"><button id="logOpen">Открыть журнал</button><button id="logCopy">Скопировать отчёт</button><button id="logSave">Сохранить отчёт в файл</button></div>
+<small id="logm" class="hint">Если файл не проигрывается, открой журнал: там причина. Отчёт можно скопировать и отправить разработчику.</small>
 </div>
 </section>
 </main>
@@ -186,10 +218,12 @@ main section:not([hidden]){animation:fd .3s}
 <div class="row ctr ctl"><button id="sh" class="chip" aria-label="Вперемешку">⇄</button><button id="prev" aria-label="Предыдущий">⏮</button><button id="play" class="fill" aria-label="Играть или пауза">▶</button><button id="next" aria-label="Следующий">⏭</button><button id="rep" class="chip" aria-label="Повтор">↻</button></div>
 <div class="row ctr"><button id="txt">Текст</button><select id="sleep" aria-label="Таймер сна" style="background:var(--card);color:inherit;border:0;border-radius:22px;min-height:44px;padding:0 14px"><option value="0">Таймер сна</option><option value="15">15 минут</option><option value="30">30 минут</option><option value="60">60 минут</option></select><label class="btn">.lrc<input id="lrc" type="file" accept=".lrc,.txt" hidden></label></div>
 <div class="row ctr"><button id="qbtn">Очередь</button><select id="spd" aria-label="Скорость" style="background:var(--card);color:inherit;border:0;border-radius:22px;min-height:44px;padding:0 14px"><option value="0.75">Скорость 0,75×</option><option value="1">Скорость 1×</option><option value="1.25">Скорость 1,25×</option><option value="1.5">Скорость 1,5×</option><option value="2">Скорость 2×</option></select></div>
+<div class="row ctr"><button id="lsb">Найти текст</button><button id="edb">Править текст</button></div>
 </section>
 <div id="splash" role="img" aria-label="Волна"><svg id="logo" viewBox="0 0 120 120" width="128" height="128" aria-hidden="true"><rect width="120" height="120" rx="30" fill="var(--card)"/><g fill="none" stroke="var(--ac)" stroke-width="7" stroke-linecap="round"><path class="w" pathLength="1" d="M20 42q10-14 20 0t20 0t20 0t20 0"/><path class="w" pathLength="1" opacity=".65" d="M20 60q10-14 20 0t20 0t20 0t20 0"/><path class="w" pathLength="1" opacity=".35" d="M20 78q10-14 20 0t20 0t20 0t20 0"/></g></svg><div class="sn">Волна<svg viewBox="0 0 24 12" width="26" height="14" aria-hidden="true"><path d="M1 6q5.500-8 11 0t11 0" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linecap="round"/></svg></div><small>твоя музыка</small></div>
 <div id="sheet" hidden></div>
 <audio id="a"></audio>
 <script src="app.js"></script>
+<script src="extra.js"></script>
 </body>
 </html>
