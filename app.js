@@ -2,7 +2,10 @@ const $=id=>document.getElementById(id),a=$('a');
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 let enter=true,db,tracks=[],lists=[],cur=null,queue=[],onlyFav=false,shuffle=false,repeat=false,url,timer,lines=[],active=-1,openPl=null;
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
-const put=(s,o)=>{if(!db)return;try{db.transaction(s,'readwrite').objectStore(s).put(o).onerror=()=>$('msg').textContent='Не удалось сохранить: возможно, кончилось место.'}catch(e){$('msg').textContent='Не удалось сохранить.'}};
+const APPV='2026.12.20';
+let LOG=[];try{LOG=JSON.parse(pref('vlog')||'[]')}catch(e){}
+function log(k,m,d){try{const e={t:Date.now(),k,m:String(m).slice(0,300)};if(d)e.d=d;LOG.push(e);if(LOG.length>150)LOG=LOG.slice(-150);pref('vlog',JSON.stringify(LOG))}catch(e){}}
+const put=(s,o)=>{if(!db)return;try{db.transaction(s,'readwrite').objectStore(s).put(o).onerror=()=>{log('db','Не удалось сохранить в базу (возможно, кончилось место)');$('msg').textContent='Не удалось сохранить: возможно, кончилось место.'}}catch(e){log('db','Ошибка записи в базу: '+(e&&e.message));$('msg').textContent='Не удалось сохранить.'}};
 const del=(s,id)=>{if(db)try{db.transaction(s,'readwrite').objectStore(s).delete(id)}catch(e){}};
 try{
 const r=indexedDB.open('volna',2);
@@ -23,7 +26,7 @@ const last=h[0]&128,type=h[0]&127,len=(h[1]<<16)|(h[2]<<8)|h[3];pos+=4;
 if((type===4||type===6)&&len<6e6){const d=new Uint8Array(await f.slice(pos,pos+len).arrayBuffer()),dv=new DataView(d.buffer);
 if(type===4){let p=4+dv.getUint32(0,true);const c=dv.getUint32(p,true);p+=4;
 for(let i=0;i<c&&p+4<=d.length;i++){const l=dv.getUint32(p,true);p+=4;const kv=utf8(d.subarray(p,p+l));p+=l;const e=kv.indexOf('=');
-if(e>0){const k=kv.slice(0,e).toUpperCase(),v=kv.slice(e+1);if(k==='TITLE')o.TIT2=v;else if(k==='ARTIST'&&!o.TPE1)o.TPE1=v;else if(k==='ALBUM')o.TALB=v}}}
+if(e>0){const k=kv.slice(0,e).toUpperCase(),v=kv.slice(e+1);if(k==='TITLE')o.TIT2=v;else if(k==='ARTIST'&&!o.TPE1)o.TPE1=v;else if(k==='ALBUM')o.TALB=v;else if(k==='GENRE'&&!o.TCON)o.TCON=v}}}
 else if(!o.cover){let p=4;const ml=dv.getUint32(p);p+=4;const mime=String.fromCharCode(...d.subarray(p,p+ml));p+=ml;const dl=dv.getUint32(p);p+=4+dl+16;const il=dv.getUint32(p);p+=4;
 if(il&&p+il<=d.length)o.cover=new Blob([d.slice(p,p+il)],{type:mime.includes('/')?mime:'image/jpeg'})}}
 pos+=len;if(last)break}
@@ -34,7 +37,7 @@ const u=f1(0,d.length,'udta'),m=u&&f1(u[1],u[2],'meta'),il=m&&f1(m[1]+4,m[2],'il
 for(const [t,s,e] of mp4kids(d,il[1],il[2])){const dt=f1(s,e,'data');if(!dt)continue;
 const fl=(d[dt[1]+1]<<16)|(d[dt[1]+2]<<8)|d[dt[1]+3],pl=d.subarray(dt[1]+8,dt[2]);
 if(t==='covr'){if(!o.cover&&pl.length)o.cover=new Blob([pl.slice()],{type:fl===14?'image/png':'image/jpeg'})}
-else if(t==='\xa9nam')o.TIT2=utf8(pl);else if(t==='\xa9ART')o.TPE1=utf8(pl);else if(t==='aART'){if(!o.TPE1)o.AA=utf8(pl)}else if(t==='\xa9alb')o.TALB=utf8(pl)}
+else if(t==='\xa9nam')o.TIT2=utf8(pl);else if(t==='\xa9ART')o.TPE1=utf8(pl);else if(t==='aART'){if(!o.TPE1)o.AA=utf8(pl)}else if(t==='\xa9alb')o.TALB=utf8(pl);else if(t==='\xa9gen')o.TCON=utf8(pl)}
 if(!o.TPE1&&o.AA)o.TPE1=o.AA}
 async function tagsMp4(f){const o={};let pos=0;
 for(let n=0;n<40;n++){const h=new Uint8Array(await f.slice(pos,pos+16).arrayBuffer());if(h.length<8)break;const dv=new DataView(h.buffer);let sz=dv.getUint32(0),hl=8;const t=String.fromCharCode(h[4],h[5],h[6],h[7]);
@@ -42,6 +45,7 @@ if(sz===1&&h.length>=16){sz=Number(dv.getBigUint64(8));hl=16}else if(sz===0)sz=f
 if(t==='moov'&&sz<2e7){mp4tags(new Uint8Array(await f.slice(pos+hl,pos+sz).arrayBuffer()),o);break}
 pos+=sz}
 return o}
+const cleanGenre=g=>{g=(g||'').replace(/^\(\d+\)/,'').trim();return /^\d*$/.test(g)?'':g.slice(0,40)};
 async function tags(f){try{
 const h=new Uint8Array(await f.slice(0,10).arrayBuffer());
 if(String.fromCharCode(h[0],h[1],h[2],h[3])==='fLaC')return await tagsFlac(f);
@@ -54,11 +58,11 @@ while(p+10<=u.length){
 const id=String.fromCharCode(u[p],u[p+1],u[p+2],u[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
 const n=ver===4?((u[p+4]<<21)|(u[p+5]<<14)|(u[p+6]<<7)|u[p+7]):dv.getUint32(p+4);
 const d=u.subarray(p+10,p+10+n);p+=10+n;
-if(id==='TIT2'||id==='TPE1'||id==='TALB')o[id]=dec(d);
+if(id==='TIT2'||id==='TPE1'||id==='TALB'||id==='TCON')o[id]=dec(d);
 else if(id==='APIC'&&!o.cover&&d.length>20){const k=d[0];let i=1;while(i<d.length&&d[i]!==0)i++;const mime=String.fromCharCode(...d.subarray(1,i));i+=2;
 if(k===0||k===3){while(i<d.length&&d[i]!==0)i++;i++}else{while(i+1<d.length&&!(d[i]===0&&d[i+1]===0))i+=2;i+=2}
 if(i<d.length)o.cover=new Blob([d.slice(i)],{type:mime.includes('/')?mime:'image/jpeg'})}}
-return o}catch(e){return{}}}
+return o}catch(e){log('tags','Не удалось прочитать теги: '+(e&&e.message||e),{file:f&&f.name});return{}}}
 function showQueue(){const s=$('sheet');s.textContent='';s.hidden=false;const box=el('div');box.style.cssText='max-height:80vh;overflow:auto';s.append(box);box.append(el('h2','','Очередь'));
 const q=queue.length?queue:tracks,i0=q.indexOf(cur);
 q.forEach((t,i)=>{const r=el('div','track'),c=el('div','cover'),d=el('div'),u=el('button','','▲');setCover(c,t);c.style.width='44px';d.append(el('b','',t.name),el('small','',i===i0?'Сейчас играет':(t.artist||'')));d.onclick=()=>{s.hidden=true;play(t,q)};u.setAttribute('aria-label','Выше');u.onclick=()=>{if(i>0){[q[i-1],q[i]]=[q[i],q[i-1]];showQueue()}};r.append(c,d,u);box.append(r)});
@@ -120,7 +124,8 @@ lines=[];active=-1;
 for(const s of src.split('\n')){const marks=[...s.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)],text=s.replace(/\[[^\]]*\]/g,'').trim();for(const m of marks)lines.push({t:+m[1]*60+ +m[2],text:text||'♪'})}
 lines.sort((x,y)=>x.t-y.t);const box=$('lyr');box.textContent='';
 for(const n of lines){const p=el('p','',n.text);p.onclick=()=>a.currentTime=n.t;box.append(p)}
-if(!lines.length)box.textContent=src?'В файле нет меток времени.':'Для этого трека нет текста. Загрузи файл .lrc кнопкой внизу.'}
+if(!lines.length){const pl=src.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/^\[[a-z]{2,}:.*\]$/i.test(x));
+if(pl.length){for(const x of pl)box.append(el('p','plain',x))}else box.textContent='Для этого трека нет текста. Нажми «Найти текст» или «Править текст».'}}
 const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
 a.ontimeupdate=()=>{if(xfT&&canVol&&!xfOn&&!repeat&&!a.paused&&a.duration>xfT*2+1&&a.duration-a.currentTime<=xfT)startX();
 posState();
@@ -129,7 +134,9 @@ let i=-1;while(i+1<lines.length&&lines[i+1].t<=a.currentTime)i++;
 if(i!==active){const p=$('lyr').children;if(lines.length){p[active]?.classList.remove('now');active=i;if(p[i]){p[i].classList.add('now');$('lyr').scrollTop=p[i].offsetTop-$('lyr').offsetTop-90}}}};
 a.onplay=a.onpause=()=>{if(xfOn&&a.paused&&performance.now()-xfT0>600)stopX();if('mediaSession'in navigator)navigator.mediaSession.playbackState=a.paused?'paused':'playing';$('play').textContent=$('mp').textContent=a.paused?'▶':'❚❚';$('full').classList.toggle('playing',!a.paused)};
 a.onended=()=>{if(repeat){a.currentTime=0;a.play()}else step(1)};
-a.onerror=()=>{if(cur)$('msg').textContent='Этот файл не получилось открыть.'};
+a.onerror=()=>{if(!cur)return;const er=a.error,c=er?er.code:0,why=({1:'загрузка прервана',2:'ошибка чтения файла',3:'файл повреждён или не декодируется',4:'формат не поддерживается этим браузером'})[c]||'неизвестная ошибка',ty=(cur.blob&&cur.blob.type)||'';
+$('msg').textContent='Не получилось открыть «'+cur.name+'»: '+why+'.';
+log('play','Ошибка воспроизведения: '+why,{code:c,msg:er&&er.message,track:cur.name,type:ty,size:cur.blob&&cur.blob.size,canPlay:ty?a.canPlayType(ty):''})};
 const toggle=()=>{if(a.paused)a.play();else{stopX();a.pause()}};
 $('play').onclick=$('mp').onclick=toggle;$('next').onclick=$('mn').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
 $('seek').oninput=e=>a.currentTime=e.target.value;
@@ -143,7 +150,7 @@ $('sh').onclick=e=>{shuffle=!shuffle;e.target.classList.toggle('on',shuffle)};
 $('rep').onclick=e=>{repeat=!repeat;e.target.classList.toggle('on',repeat)};
 $('like').onclick=$('mh').onclick=()=>{if(!cur)return;cur.fav=!cur.fav;setHeart(!!cur.fav);put('t',cur);render()};
 $('sleep').onchange=e=>{clearTimeout(timer);const m=+e.target.value;if(m)timer=setTimeout(()=>{a.pause();e.target.value='0'},m*60000)};
-$('files').onchange=async e=>{const fl=[...e.target.files];e.target.value='';$('msg').textContent='Читаю теги…';for(const f of fl){const g=await tags(f),t={id:Date.now()+Math.random(),name:g.TIT2||f.name.replace(/\.[^.]+$/,''),artist:g.TPE1||'',album:g.TALB||'',cover:g.cover,blob:f};tracks.push(t);put('t',t)}$('msg').textContent='';render()};
+$('files').onchange=async e=>{const fl=[...e.target.files];e.target.value='';$('msg').textContent='Читаю теги…';for(const f of fl){const g=await tags(f),t={id:Date.now()+Math.random(),name:g.TIT2||f.name.replace(/\.[^.]+$/,''),artist:g.TPE1||'',album:g.TALB||'',genre:cleanGenre(g.TCON),cover:g.cover,blob:f};tracks.push(t);put('t',t)}const probe=document.createElement('audio'),bad=fl.filter(f=>f.type&&!probe.canPlayType(f.type)).map(f=>f.name);$('msg').textContent=bad.length?'Возможно, не проиграются (формат не поддерживается браузером): '+bad.slice(0,3).join(', '):'';if(bad.length)log('format','Формат может не поддерживаться',{files:bad.slice(0,10)});render()};
 $('lrc').onchange=async e=>{const f=e.target.files[0],t=cur;if(!f||!t)return;t.lrc=await f.text();put('t',t);if(cur===t)lyrics(t.lrc);e.target.value=''};
 $('q').oninput=render;
 for(const [id,v] of [['all',false],['fav',true]])$(id).onclick=()=>{onlyFav=v;$('all').classList.toggle('on',!v);$('fav').classList.toggle('on',v);render()};
@@ -175,7 +182,7 @@ let ctx,filt=[],eq;
 try{eq=JSON.parse(pref('eq')||'null')}catch(e){}
 if(!eq||!Array.isArray(eq.g)||eq.g.length!==5)eq={p:'flat',g:PRE.flat.slice()};
 const eqSave=()=>pref('eq',JSON.stringify(eq));
-function eqInit(){if(ctx)return true;try{const C=window.AudioContext||window.webkitAudioContext;ctx=new C();let n=ctx.createMediaElementSource(a);filt=BANDS.map((f,i)=>{const b=ctx.createBiquadFilter();b.type=i===0?'lowshelf':i===4?'highshelf':'peaking';b.frequency.value=f;b.Q.value=1;n.connect(b);n=b;return b});n.connect(ctx.destination);return true}catch(e){ctx=null;$('eqn').textContent='Эквалайзер не поддерживается этим браузером.';return false}}
+function eqInit(){if(ctx)return true;try{const C=window.AudioContext||window.webkitAudioContext;ctx=new C();let n=ctx.createMediaElementSource(a);filt=BANDS.map((f,i)=>{const b=ctx.createBiquadFilter();b.type=i===0?'lowshelf':i===4?'highshelf':'peaking';b.frequency.value=f;b.Q.value=1;n.connect(b);n=b;return b});n.connect(ctx.destination);return true}catch(e){log('eq','Эквалайзер не запустился: '+(e&&e.message));ctx=null;$('eqn').textContent='Эквалайзер не поддерживается этим браузером.';return false}}
 function eqApply(){if(!ctx&&!eq.g.some(x=>x))return;if(!eqInit())return;if(ctx.state==='suspended')ctx.resume();filt.forEach((b,i)=>b.gain.value=eq.g[i])}
 function eqSliders(){const h=$('eqs');h.textContent='';BANDS.forEach((f,i)=>{const r=el('div','row'),t=f>=1000?f/1000+' кГц':f+' Гц',l=el('small','',t),s=el('input'),v=el('small','',eq.g[i]+' дБ');s.type='range';s.min=-12;s.max=12;s.step=1;s.value=eq.g[i];s.style.cssText='flex:1;accent-color:var(--ac);padding:0;background:none;min-width:0';s.setAttribute('aria-label',t);l.style.width='58px';v.style.width='52px';v.style.textAlign='right';
 s.oninput=()=>{eq.g[i]=+s.value;eq.p='own';v.textContent=s.value+' дБ';eqSave();eqApply()};s.onchange=eqUI;r.append(l,s,v);h.append(r)})}
@@ -210,7 +217,7 @@ const fv=tracks.filter(t=>t.fav).slice(0,4);
 {h.append(el('h2','','Любимое'));const r=el('div','row');for(const t of fv){const c=el('div','cover');setCover(c,t);c.style.width='72px';r.append(c)}if(!fv.length){for(let k=0;k<4;k++){const c=el('div','cover ph');c.style.width='72px';r.append(c)}r.append(el('small','','Отметь треки сердечком'))}h.append(r)}
 const tp=tracks.filter(t=>plays[t.id]).sort((x,y)=>plays[y.id]-plays[x.id]).slice(0,3);
 if(tp.length){h.append(el('h2','','Чаще всего слушаешь'));for(const t of tp){const r=el('div','track lc'),c=el('div','cover'),d=el('div');setCover(c,t);c.style.width='56px';d.append(el('b','',t.name));r.append(c,d,el('small','',plays[t.id]+' раз'));d.onclick=()=>play(t,tp);h.append(r)}}
-const e=el('button','fill','Изменить профиль');e.style.cssText='width:100%;margin-top:20px';e.onclick=()=>{draft=Object.assign({},prof);editing=true;renderProf()};h.append(e);cloudUI(h)}
+const e=el('button','fill','Изменить профиль');e.style.cssText='width:100%;margin-top:20px';e.onclick=()=>{draft=Object.assign({},prof);editing=true;renderProf()};h.append(e);if(window.extraProf)window.extraProf(h);cloudUI(h)}
 $('bk').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(buildBackup())],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='volna-backup.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('bkm').textContent='Файл volna-backup.json сохранён в загрузки.'};
 $('bkf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='volna')throw 0;const miss=applyBackup(d,false);$('bkm').textContent='Готово. Не нашлось треков: '+miss+(miss?'. Добавь их и загрузи файл ещё раз.':'.')+' Тема и цвета применятся после перезапуска.'}catch(x){$('bkm').textContent='Не получилось прочитать файл: нужен volna-backup.json.'}};
 const SB='https://atjsusagmmbyoiymsklo.supabase.co',KEY='sb_publishable_6ng_v3UZTeiEo6VwHSN38Q_pb0rxiIB';
@@ -228,8 +235,8 @@ playlists:lists.map(p=>({n:p.name,t:plTracks(p).map(t=>t.name)})),
 fav:tracks.filter(t=>t.fav).map(t=>t.name),
 plays:Object.fromEntries(tracks.filter(t=>plays[t.id]).map(t=>[t.name,plays[t.id]])),
 lrc:Object.fromEntries(tracks.filter(t=>t.lrc).map(t=>[t.name,t.lrc])),
-prof,avatar:pref('avatar'),secs,icon:pref('icon')};
-if(withSet)d.set={theme:pref('theme'),ac:pref('ac'),view:pref('view'),eq:pref('eq'),spd:pref('spd'),xf:pref('xf'),rm:pref('rm'),dyn:pref('dyn')};return d}
+prof,avatar:pref('avatar'),secs,icon:pref('icon'),stats:window.statsGet?window.statsGet():undefined};
+if(withSet)d.set={theme:pref('theme'),ac:pref('ac'),view:pref('view'),eq:pref('eq'),spd:pref('spd'),xf:pref('xf'),rm:pref('rm'),dyn:pref('dyn'),ls:pref('ls'),src:pref('src'),srcUrl:pref('srcUrl')};return d}
 function applyBackup(d,rep){let miss=0;const by=n=>tracks.find(t=>t.name===n),keep=new Set(),A=Array.isArray,S=x=>typeof x==='string',O=x=>x&&typeof x==='object'&&!A(x);
 for(const p of (A(d.playlists)?d.playlists:[])){if(!p||!S(p.n))continue;const ids=[];for(const n of (A(p.t)?p.t:[])){const t=S(n)&&by(n);t?ids.push(t.id):miss++}
 let l=lists.find(x=>x.name===p.n);if(!l){l={id:Date.now()+Math.random(),name:p.n.slice(0,60),ids:[]};lists.push(l)}
@@ -244,14 +251,15 @@ for(const [n,x] of Object.entries(O(d.lrc)?d.lrc:{})){const t=by(n);if(t&&!t.lrc
 const q=d.prof;if(O(q)&&(rep||(+q.ts||0)>(prof.ts||0))){prof={name:S(q.name)?q.name.slice(0,30):'',bio:S(q.bio)?q.bio.slice(0,100):'',av:Number.isInteger(q.av)&&q.av>=-1&&q.av<AVC.length?q.av:0,st:q.st!==false,ts:+q.ts||0};pref('prof',JSON.stringify(prof));if(S(d.avatar)&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(d.avatar))pref('avatar',d.avatar)}
 if(Number.isFinite(d.secs)&&d.secs>secs){secs=d.secs;pref('secs',secs)}
 if(d.icon!=null&&d.icon!==''&&[0,1,2,3].includes(+d.icon)&&+d.icon!==icon)setIcon(+d.icon,true);
-if(O(d.set))for(const k of ['theme','ac','view','eq','spd','xf','rm','dyn']){const v=d.set[k];if(S(v)&&v&&v.length<300)pref(k,v)}
+if(O(d.stats)&&window.statsMerge)window.statsMerge(d.stats);
+if(O(d.set))for(const k of ['theme','ac','view','eq','spd','xf','rm','dyn','ls','src','srcUrl']){const v=d.set[k];if(S(v)&&v&&v.length<300)pref(k,v)}
 render();renderPl();if(!$('v-prof').hidden)renderProf();return miss}
 async function cloudUp(){await rest('/rest/v1/user_data?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:ses.uid,data:buildBackup(false),updated_at:new Date().toISOString()})})}
 async function cloudDown(){const r=await rest('/rest/v1/user_data?select=data&limit=1'),a=await r.json();if(!a.length)throw new Error('В облаке пока пусто: сначала отправь данные с другого устройства.');return applyBackup(a[0].data,true)}
 function cloudUI(h){h.append(el('h2','','Облако (по желанию)'));const box=el('div'),msg=el('small','',cmsg);msg.style.cssText='display:block;margin:8px 0';
 if(ses){box.append(el('div','','Аккаунт: '+ses.email));const nt=el('small','','В облако уходят только плейлисты, избранное, профиль и тексты песен. Сами треки не передаются, в том числе те, что не в избранном. На другом устройстве сначала добавь те же файлы через «+ Музыка», потом нажми «Получить из облака».');nt.style.cssText='display:block;margin:8px 0';box.append(nt);
 const r=el('div','row'),up=el('button','','Отправить в облако'),dn=el('button','','Получить из облака'),out=el('button','','Выйти');
-const run=(fn,ok)=>async()=>{msg.textContent='Подожди…';try{msg.textContent=ok(await fn())}catch(e){msg.textContent=ru(e.message)}cmsg=msg.textContent};
+const run=(fn,ok)=>async()=>{msg.textContent='Подожди…';try{msg.textContent=ok(await fn())}catch(e){log('cloud',e&&e.message);msg.textContent=ru(e.message)}cmsg=msg.textContent};
 up.onclick=run(cloudUp,()=>'Отправлено: плейлисты, избранное, профиль и тексты. Саму музыку добавь на другом устройстве заранее.');
 dn.onclick=run(cloudDown,m=>'Готово. Не нашлось треков: '+m+(m?'. Добавь их и получи данные ещё раз.':'.'));
 out.onclick=()=>{setSes(null);cmsg='';authOpen=false;renderProf()};
@@ -259,7 +267,7 @@ r.append(up,dn,out);box.append(r)}
 else if(!authOpen){const b=el('button','','Войти или создать аккаунт');b.onclick=()=>{authOpen=true;renderProf()};const n=el('small','','Нужен только чтобы связать несколько устройств. Без него всё работает. Музыка между устройствами не передаётся: только плейлисты, избранное, профиль и тексты.');n.style.cssText='display:block;margin-bottom:10px';box.append(n,b)}
 else{const em=el('input','q'),pw=el('input','q');em.type='email';em.placeholder='Почта';em.autocomplete='email';pw.type='password';pw.placeholder='Пароль (от 6 символов)';pw.autocomplete='current-password';pw.style.marginTop='8px';
 const r=el('div','row'),a=el('button','fill','Войти'),b=el('button','','Создать аккаунт');
-const go=k=>async()=>{msg.textContent='Подожди…';try{await sbAuth(k,em.value.trim(),pw.value);cmsg='';renderProf()}catch(e){msg.textContent=ru(e.message);cmsg=msg.textContent}};
+const go=k=>async()=>{msg.textContent='Подожди…';try{await sbAuth(k,em.value.trim(),pw.value);cmsg='';renderProf()}catch(e){log('cloud','Вход: '+(e&&e.message));msg.textContent=ru(e.message);cmsg=msg.textContent}};
 a.onclick=go('login');b.onclick=go('signup');r.append(a,b);box.append(em,pw,r)}
 box.append(msg);h.append(box)}
 const ICN=['Волны','Буква «В»','Круги и play','Эквалайзер'];
@@ -291,8 +299,8 @@ ml.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/mani
 setIcon(icon,false);
 for(const b of document.querySelectorAll('#set-seg button'))b.onclick=()=>{for(const x of document.querySelectorAll('#set-seg button'))x.classList.toggle('on',x===b);$('set-a').hidden=b.dataset.p!=='a';$('set-b').hidden=b.dataset.p!=='b'};
 $('rt').onclick=async()=>{let n=0;$('rtm').textContent='Читаю…';
-for(const t of tracks){if(t.artist&&t.album&&t.cover)continue;const g=await tags(t.blob);let ch=false;
-if(!t.artist&&g.TPE1){t.artist=g.TPE1;ch=true}if(!t.album&&g.TALB){t.album=g.TALB;ch=true}if(!t.cover&&g.cover){t.cover=g.cover;ch=true}
+for(const t of tracks){if(t.artist&&t.album&&t.cover&&t.genre!==undefined)continue;const g=await tags(t.blob);let ch=false;
+if(!t.artist&&g.TPE1){t.artist=g.TPE1;ch=true}if(!t.album&&g.TALB){t.album=g.TALB;ch=true}if(!t.cover&&g.cover){t.cover=g.cover;ch=true}if(t.genre===undefined){t.genre=cleanGenre(g.TCON);ch=true}
 if(ch){put('t',t);n++}}
 render();renderPl();if(!$('v-prof').hidden)renderProf();$('rtm').textContent='Обновлено треков: '+n+'. Названия не менялись.'};
 let xfT=+pref('xf')||0,xfOn=false,xfSkip=false,xfId=0,xfG=null,xfU='',xfT0=0;
@@ -337,6 +345,8 @@ if(isFinite(a.duration)&&a.duration>0)try{navigator.mediaSession.setPositionStat
 $('rm').onclick=()=>{rm=!rm;pref('rm',rm?'1':'');applyRm()};
 $('dyn').onclick=()=>{dyn=!dyn;pref('dyn',dyn?'1':'');applyDyn()};
 applyRm();applyDyn();
+addEventListener('error',e=>log('js',(e.message||'Ошибка')+(e.filename?' ('+String(e.filename).split('/').pop()+':'+e.lineno+')':'')));
+addEventListener('unhandledrejection',e=>log('js','Необработанная ошибка: '+((e.reason&&e.reason.message)||e.reason)));
 $('sort').onchange=render;$('qbtn').onclick=showQueue;
 const sv=pref('spd')||'1';a.defaultPlaybackRate=a.playbackRate=+sv;$('spd').value=sv;$('spd').onchange=e=>{a.defaultPlaybackRate=a.playbackRate=+e.target.value;pref('spd',e.target.value)};
 const sp=$('splash');setTimeout(()=>sp.classList.add('out'),rm?500:2200);sp.onclick=()=>sp.classList.add('out');
