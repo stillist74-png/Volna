@@ -108,6 +108,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .sw{width:50px;height:30px;border-radius:15px;background:color-mix(in srgb,var(--text) 18%,transparent);padding:0;min-height:30px;min-width:50px;position:relative;border:0}.sw.on{background:var(--grad)}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}.sw.on::after{left:23px}
 [hidden]{display:none!important}
+.lrow{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:var(--card);border:1px solid var(--bd);border-radius:24px;margin:10px 0;font-weight:600}
+html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition:none!important}
+html.rm .w{stroke-dashoffset:0!important}
 button,.btn{transition:transform .15s,background-color .2s,color .2s}
 button:active,.btn:active{transform:scale(.94)}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}
@@ -161,6 +164,7 @@ main section:not([hidden]){animation:fd .3s}
 <h2>Тема</h2><div id="s-theme" class="row"></div>
 <h2>Цвет акцента</h2><div id="s-ac" class="row"></div>
 <h2>Вид списков</h2><div id="s-view" class="row"></div>
+<h2>Анимации и цвет</h2><div class="lrow"><span>Меньше движения</span><button id="rm" class="sw" aria-label="Меньше движения"></button></div><div class="lrow"><span>Цвет по обложке</span><button id="dyn" class="sw" aria-label="Цвет по обложке"></button></div><small class="hint">«Цвет по обложке» подстраивает акцент под играющий трек. Выбор цвета вручную выключает этот режим.</small>
 <h2>Иконка приложения</h2><div id="s-ic"></div><small class="hint">Иконка меняется в приложении, на заставке и во вкладке браузера. Значок на главном экране Android обновляет сам и не всегда сразу: если не поменялся, удали приложение и установи заново.</small>
 </div>
 <div id="set-b" hidden>
