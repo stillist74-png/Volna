@@ -109,7 +109,21 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}.sw.on::after{left:23px}
 [hidden]{display:none!important}
 .ovl{position:fixed;inset:0;z-index:6;overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));background:radial-gradient(120% 50% at 50% -8%,var(--bg2),transparent 70%),var(--bg);animation:sl .3s cubic-bezier(.2,.8,.2,1)}
-.ovl>.head{position:sticky;top:0;z-index:2;padding:4px 0;background:var(--bg)}
+
+.phd{display:flex;align-items:center;margin:2px 0 4px}.pback{width:54px;height:54px;padding:0;border-radius:50%;font-size:1.4rem}
+.ptitle{font-size:2.1rem;margin:10px 0 14px}.pinfo{margin:0 0 12px}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.tgrid button{padding:10px 6px;font-size:.85rem;min-height:48px}
+.stpill{display:block;margin:12px 0;padding:10px 16px;border-radius:18px;border:1px solid var(--bd);background:var(--card)}
+.note{padding:16px 18px;border-radius:22px;border:1px solid var(--bd);background:var(--card);margin:10px 0;line-height:1.5}
+.lgc{padding:12px 14px;border:1px solid var(--bd);border-radius:20px;background:var(--card);margin:8px 0}
+.badge.err{background:rgba(239,68,68,.18);color:#f87171}.badge.warn{background:rgba(245,158,11,.18);color:#fbbf24}
+.aic{width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;background:color-mix(in srgb,var(--ac) 18%,transparent);margin-bottom:8px}
+.achv.lock .aic{background:color-mix(in srgb,var(--text) 8%,transparent);filter:grayscale(1)}.achv .pt{margin-top:6px}
+.sg{margin:16px 0;padding:20px 16px}.sg>h2:first-child{margin-top:0}.sg h2{margin:22px 0 12px}
+.glass .lrow{background:color-mix(in srgb,var(--text) 4%,transparent)}
+.bkrow.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bkrow.two button,.bkrow.two .btn{padding:14px 8px;text-align:center;font-size:.9rem}
+.bkrow.col{display:grid;grid-template-columns:1fr;gap:10px}.bkrow.col button{padding:14px 20px}
+#s-xf{flex-wrap:nowrap}#s-xf .chip{flex:1;padding:8px 4px;min-height:52px}
 .erow{display:flex;gap:6px;align-items:center;margin:6px 0;padding:6px;border-radius:20px;border:1px solid transparent}
 .erow.sel{background:color-mix(in srgb,var(--ac) 12%,transparent);border-color:color-mix(in srgb,var(--ac) 40%,transparent)}
 .erow input{min-height:42px;padding:6px 10px;border-radius:14px;min-width:0}
@@ -125,8 +139,7 @@ textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(
 .achg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .achv{padding:14px;border-radius:22px;border:1px solid var(--bd);background:var(--card)}.achv.lock{opacity:.6}
 .achv.done{border-color:color-mix(in srgb,var(--ac) 50%,transparent);background:color-mix(in srgb,var(--ac) 10%,transparent)}
-.achv b{display:block;margin-top:4px}.achv small{display:block}.achv>div:first-child{font-size:1.6rem}
-.achv .pb{height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 12%,transparent);margin-top:8px}.achv .pb i{display:block;height:100%;border-radius:3px;background:var(--grad)}
+.achv b{display:block;margin-top:4px}.achv small{display:block}.achv .pb{height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 12%,transparent);margin-top:8px}.achv .pb i{display:block;height:100%;border-radius:3px;background:var(--grad)}
 #toast2{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9;padding:14px 18px;border-radius:22px;background:var(--text);color:var(--bg);font-weight:700;animation:up .3s}
 .res{padding:14px 16px;border-radius:22px;border:1px solid var(--bd);background:var(--card);margin:10px 0;cursor:pointer}
 .badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.75rem;font-weight:700;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--act);margin:0 6px 4px 0}
@@ -188,22 +201,23 @@ main section:not([hidden]){animation:fd .3s}
 <h2>Тема</h2><div id="s-theme" class="row"></div>
 <h2>Цвет акцента</h2><div id="s-ac" class="row"></div>
 <h2>Вид списков</h2><div id="s-view" class="row"></div>
-<h2>Анимации и цвет</h2><div class="lrow"><span>Меньше движения</span><button id="rm" class="sw" aria-label="Меньше движения"></button></div><div class="lrow"><span>Цвет по обложке</span><button id="dyn" class="sw" aria-label="Цвет по обложке"></button></div><small class="hint">«Цвет по обложке» подстраивает акцент под играющий трек. Выбор цвета вручную выключает этот режим.</small>
+<div class="glass sg"><h2>Анимации и цвет</h2><div class="lrow"><span>Меньше движения</span><button id="rm" class="sw" aria-label="Меньше движения"></button></div><div class="lrow"><span>Цвет по обложке</span><button id="dyn" class="sw" aria-label="Цвет по обложке"></button></div><small class="hint">«Цвет по обложке» подстраивает акцент под играющий трек. Выбор цвета вручную выключает этот режим.</small>
+</div>
 <h2>Иконка приложения</h2><div id="s-ic"></div><small class="hint">Иконка меняется в приложении, на заставке и во вкладке браузера. Значок на главном экране Android обновляет сам и не всегда сразу: если не поменялся, удали приложение и установи заново.</small>
 </div>
 <div id="set-b" hidden>
-<h2>Тексты из интернета</h2>
+<div class="glass sg"><h2>Тексты из интернета</h2>
 <div class="lrow"><span>Искать тексты в интернете</span><button id="lsOn" class="sw" aria-label="Искать тексты в интернете"></button></div>
 <div id="s-src" class="row"></div>
 <input id="srcUrl" class="q" placeholder="https://адрес-сервера-lrclib" hidden>
-<small class="hint">Выключено по умолчанию. Когда включено, название и исполнитель трека отправляются выбранному серверу только при нажатии «Найти текст». Тексты принадлежат правообладателям: используй их для личного прослушивания.</small>
-<h2>Теги треков</h2><button id="rt">Обновить теги из файлов</button><small id="rtm" class="hint">Подтянет исполнителя, альбом и обложку для уже добавленных треков (mp3, m4a, flac). Названия не меняются.</small>
-<h2>Резервная копия</h2><div class="bkrow"><button id="bk">Сохранить в файл</button><label class="btn">Загрузить из файла<input id="bkf" type="file" accept=".json,application/json" hidden></label></div><small id="bkm">В файл попадут плейлисты, избранное, профиль и настройки, но не сама музыка.</small>
-<h2>Плавный переход</h2><div id="s-xf" class="row"></div><small id="xfn" class="hint">Конец одного трека плавно переходит в начало следующего. Работает, когда в очереди больше одного трека.</small>
-<div class="glass" style="margin-top:24px"><h2 style="margin-top:0">Эквалайзер</h2><div id="s-eq" class="row"></div><div id="eqs"></div><small id="eqn">Выбери пресет или двигай ползунки. Если эквалайзер включён, на iPhone музыка может останавливаться при блокировке экрана.</small></div>
-<h2>Журнал и отчёт об ошибках</h2>
-<div class="bkrow"><button id="logOpen">Открыть журнал</button><button id="logCopy">Скопировать отчёт</button><button id="logSave">Сохранить отчёт в файл</button></div>
-<small id="logm" class="hint">Если файл не проигрывается, открой журнал: там причина. Отчёт можно скопировать и отправить разработчику.</small>
+<small class="hint">Выключено по умолчанию. Когда включено, название и исполнитель трека отправляются выбранному серверу только при нажатии «Найти текст». Тексты принадлежат правообладателям: используй их для личного прослушивания.</small></div>
+<div class="glass sg"><h2>Теги треков</h2><button id="rt">Обновить теги из файлов</button><small id="rtm" class="hint">Подтянет исполнителя, альбом, жанр и обложку для уже добавленных треков (mp3, m4a, flac). Названия не меняются.</small>
+<h2>Резервная копия</h2><div class="bkrow two"><button id="bk">Сохранить в файл</button><label class="btn">Загрузить из файла<input id="bkf" type="file" accept=".json,application/json" hidden></label></div><small id="bkm">В файл попадут плейлисты, избранное, профиль и настройки, но не сама музыка.</small></div>
+<div class="glass sg"><h2>Плавный переход</h2><div id="s-xf" class="row"></div><small id="xfn" class="hint">Конец одного трека плавно переходит в начало следующего. Работает, когда в очереди больше одного трека.</small>
+<h2>Эквалайзер</h2><div id="s-eq" class="row"></div><div id="eqs"></div><small id="eqn">Выбери пресет или двигай ползунки. Если эквалайзер включён, на iPhone музыка может останавливаться при блокировке экрана.</small></div>
+<div class="glass sg"><h2>Журнал и отчёт об ошибках</h2>
+<div class="bkrow col"><button id="logOpen">Открыть журнал</button><button id="logCopy">Скопировать отчёт</button><button id="logSave">Сохранить отчёт в файл</button></div>
+<small id="logm" class="hint">Если файл не проигрывается, открой журнал: там причина. Отчёт можно скопировать и отправить разработчику.</small></div>
 </div>
 </section>
 </main>
