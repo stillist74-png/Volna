@@ -4,28 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Волна</title>
-<meta name="theme-color" content="#141a2b">
+<meta name="theme-color" content="#0a0814">
 <meta name="description" content="Волна — музыкальный плеер для своих файлов">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Волна">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="data:image/png;base64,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">
-<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAAASFBMVEVxkbkgKj5KYH9ge598oMuJsN4TGSpkgqeOt+c+UGxCVHEqNk2WwvMbIzZifqM6S2YzQlsKDh1RaIkjLUJ3msQMEB+EqthbdpmgE0lRAAAAGHRSTlP////////////////////////////////gEcFnAAAFmklEQVR42u3bbZOjKBAAYLNzNyYgL2LU//9PD3U03dIQSTBzW9V8mJ2ddJkHhIY2ler7L2wVoxnNaEYzmtGMZjSjGc1oRjOa0YxmNKMZzWhGM5rRjGY0oxnNaEYzmtGMZjSjGc1oRjOa0YxmNKP/r+h+/tkeDV8C+/YX0a0yuqrrqhaX/li8qKd4LVT7S+j22w3NT7vqrn1OHrf4wan+V9BmaK5ba67uWbz4F8YP5jfQIyDMjEqlwlW9j9cfR6v7zjANnoze8l4OYfxdfRgdmqcWU/eSik718gw0bY6pafMc/0F0zEyr4+ZmiCSatjgazec54aXHDplxfHMn85JzhydO9cI4N9XNaDR6l6CPaA3W5lal1fI+9csVRbcOGkTff7cwNQQKdF8G2/qd31wTanmd4xvRF0SrAU6GNoDtFeilJcnhXmqsWy8/qIJoSy67OqbW9AuwK190H+05aLhaImP9FevMHcyQkbyMPWV6oBWuiGnwreCau0dn2bajo/l/KYjuxbJQgpQM1cM02VuJ1qCKJ0Lfyynewo6MfdGU56Zkew8T8j8wrYzWjsnND205/qwqUTydwN9A99I56mC520SuTXqrbA0MaK5o0xlUYXR0m41u11tuxFcRzfXtQ8nbhW30kNEIspdx9fHj3/vVeEwdy160uskwl3iEQB72ybmxqgnz/ZLxjq+gpfHNXhIlTXPvwKtzvHyssjboZVOf+wjhIsZ6aU6ijAiHGWx30uklXMP4EceLU6txJeb3n9rE7h6Dp3/Sl/9ZPaaGcmv89K/YRru11SP+wKOId9DSj/LPwNXzbwbcc1cPvlUjGFBb75qF16qmeH/Dsh/iZKENJC/tD3yQo3yDj8vELt7/R6Tiz0CLOmi6TlQbriaaeD9d5aBFMMxptaPjxSfRyKyfq0lzGXX16jjrJ2oHIw6olZTF0RYvpy1Zx9Soj+MunlALHz7KsmiJMoZPt+qWVKA1O6dnAeNNT69ZWRQNBmrNzVJH1b2Bk14SOdtS90XXY0m0pN6vi6qhT2+7ptQx9eMuyHPQ4N2Q2rRPzH7PjIw1mP8l0R09Qp2mdo2IOZghPbFmu5Jzek1gu7lIqdEalNEctK2NP5s5ub2+gFbLSrwl5o2eU5Z0ifW2U09nVTvCNavK5mklxi8nn+XvEZ0Ca5vM3/4Xh+ML5+nZ/WzXObRfC3p3j/TxrBrRZpkT6sPmEoVtRC2yTos55iIf6NugNtDJc7MgbkuO+TX0XHHAHKKDCsWm4k1Q0YxZH3nloztrhG/GgveZ6leUFcDzBbnGd5Fac4rP+0g0F91NgptvkwOWsOBINRr4jATEd/QUGW0mIhMtF8HSPOMxQsosDzi0Q3/E8Ra+NIaPQ85Ae8MNNSEkLj6kVPi27OINenkffwY6MEwMefC2rL3sCqSrDHQXGpJqSYUne1ke3ZGGuEJmxp+BRmY05rRCxuO7T6EVIhicFWTaHMR31BMEa7vCaJg35nyrbFIN74swF7yIcQ5Z4qc8LmxZNCCul5aJsVNEj2xCvaxxI4o+QlDUqCK1it4XKn6n3l4xJT/QvwhqJsQUtHkXT85/UfJj5u124xtIq2PmWDz8a8mR/v5x7JcKfL/VFzfT6tj4F8ge80oJLyqDFQf37nBhhb2UIj+DH87TBh9FSbWREh5PqBRmUvHlq3F1Uc92PiHQHmISE42K/9xn4z7/GvqMYZLL450zSYHCllbEF5V5+/RXpBoXOWZanXX2K/KdgPAUmjZY8d55tcwXGfx5J16FPa9pxC3vtFro2xf+0CfI+jWRQUEXMwvFYl8ZUXbOYN5y7FzcrfHGZte2Bb/nMhfjGeX1Ev9KGcPfKGI0oxnNaEYzmtGMZjSjGc1oRjOa0YxmNKMZzWhGM5rRjGY0oxnNaEYzmtGM/rvafw+YL618X89TAAAAAElFTkSuQmCC">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
-:root{--bg:#0a0814;--bg2:#2b1b57;--card:rgba(255,255,255,.055);--bd:rgba(255,255,255,.09);--text:#fff;--mut:#9d98b8;--ac:#a78bfa;--ac2:#7c3aed;--act:var(--ac);--cov:#1c1838;--grad:linear-gradient(135deg,var(--ac),var(--ac2));--glow:color-mix(in srgb,var(--ac) 42%,transparent);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@font-face{font-family:'Onest';font-style:normal;font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/onest@5.3.2/files/onest-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Onest';font-style:normal;font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/onest@5.3.2/files/onest-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Onest';font-style:normal;font-weight:600;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/onest@5.3.2/files/onest-cyrillic-600-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Onest';font-style:normal;font-weight:600;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/onest@5.3.2/files/onest-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Onest';font-style:normal;font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/onest@5.3.2/files/onest-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Onest';font-style:normal;font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/onest@5.3.2/files/onest-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Onest';font-style:normal;font-weight:800;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/onest@5.3.2/files/onest-cyrillic-800-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Onest';font-style:normal;font-weight:800;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/onest@5.3.2/files/onest-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<style>
+:root{--ease:cubic-bezier(.4,0,.2,1);--ease-out:cubic-bezier(.2,.8,.2,1);--dur-fast:.18s;--dur:.3s;--dur-slow:.45s;--font:Onest,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--bg:#0a0814;--bg2:#2b1b57;--card:rgba(255,255,255,.055);--bd:rgba(255,255,255,.09);--text:#fff;--mut:#9d98b8;--ac:#a78bfa;--ac2:#7c3aed;--act:var(--ac);--cov:#1c1838;--grad:linear-gradient(135deg,var(--ac),var(--ac2));--glow:color-mix(in srgb,var(--ac) 42%,transparent);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media(prefers-color-scheme:light){:root[data-theme=auto]{--bg:#f4f0ff;--bg2:#d9ccff;--card:rgba(255,255,255,.75);--bd:rgba(60,40,120,.13);--text:#1b1530;--mut:#5f5a7d;--act:var(--ac2);--cov:#e6defa;color-scheme:light}}
 :root[data-theme=light]{--bg:#f4f0ff;--bg2:#d9ccff;--card:rgba(255,255,255,.75);--bd:rgba(60,40,120,.13);--text:#1b1530;--mut:#5f5a7d;--act:var(--ac2);--cov:#e6defa;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.4 Onest,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.4 var(--font);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(120% 55% at 50% -8%,var(--bg2),transparent 70%)}
 input{-webkit-user-select:text;user-select:text}
 main{max-width:640px;margin:auto;padding:26px 20px 240px}
-h1{font:800 2.5rem/1.1 Onest,system-ui,sans-serif;margin:0;letter-spacing:-.02em;background:linear-gradient(90deg,var(--text) 35%,var(--act));-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font:800 2.5rem/1.1 var(--font);margin:0;letter-spacing:-.02em;background:linear-gradient(90deg,var(--text) 35%,var(--act));-webkit-background-clip:text;background-clip:text;color:transparent}
 h2{font-size:.78rem;color:var(--mut);margin:28px 0 12px;font-weight:700;text-transform:uppercase;letter-spacing:.14em}
-#ft{font:800 2.1rem/1.1 Onest,sans-serif!important;text-transform:none;letter-spacing:-.01em;color:var(--text)!important}
+#ft{font:800 2.1rem/1.1 var(--font)!important;text-transform:none;letter-spacing:-.01em;color:var(--text)!important}
 button,input,.btn,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:26px;min-height:48px;min-width:44px;padding:8px 20px;cursor:pointer}
 button,.btn{font-weight:600}
 option{background:var(--bg);color:var(--text)}
@@ -48,7 +59,7 @@ small{color:var(--mut)}
 .grid .cover{width:100%;border-radius:28px}
 .grid .track>button{display:none}
 .glass{background:var(--card);border:1px solid var(--bd);border-radius:34px;padding:26px 20px}
-.cards{display:flex;gap:10px}.cards>div{flex:1;background:color-mix(in srgb,var(--text) 4%,transparent);border:1px solid var(--bd);border-radius:22px;padding:16px 6px;text-align:center}.cards b{display:block;font:800 1.7rem Onest,sans-serif}
+.cards{display:flex;gap:10px}.cards>div{flex:1;background:color-mix(in srgb,var(--text) 4%,transparent);border:1px solid var(--bd);border-radius:22px;padding:16px 6px;text-align:center}.cards b{display:block;font:800 1.7rem var(--font)}
 .lc{background:var(--card);border:1px solid var(--bd);border-radius:28px;padding:10px 16px}
 .av{aspect-ratio:1;border-radius:50%;padding:4px;background:linear-gradient(135deg,#60a5fa,#a78bfa,#f472b6);box-shadow:0 0 44px var(--glow)}
 .empty{grid-column:1/-1;text-align:center;border:1.5px dashed var(--bd);border-radius:36px;padding:48px 22px;background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 9%,transparent),transparent)}
@@ -97,8 +108,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 #mini b{font-size:1rem}
 #sh.on,#rep.on{background:var(--text);color:var(--bg);box-shadow:none}
 #lyr{max-height:48vh;overflow:auto;position:relative;text-align:left;margin:14px auto}
-#lyr p{color:var(--mut);cursor:pointer;font-size:1.3rem;font-weight:600;margin:.7em 0;transition:color .35s,font-size .35s}
-#lyr p.now{color:var(--text);font-size:1.75rem;font-weight:800}
+
+
 #full select,#sort{border:1px solid var(--bd)!important}
 #sheet{position:fixed;inset:0;background:#0009;z-index:4;display:flex;align-items:flex-end}
 #sheet>div{background:var(--bg);width:100%;max-width:640px;margin:auto;border-radius:34px 34px 0 0;border:1px solid var(--bd);padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px))}
@@ -108,6 +119,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .sw{width:50px;height:30px;border-radius:15px;background:color-mix(in srgb,var(--text) 18%,transparent);padding:0;min-height:30px;min-width:50px;position:relative;border:0}.sw.on{background:var(--grad)}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}.sw.on::after{left:23px}
 [hidden]{display:none!important}
+#lyr{overscroll-behavior:contain}
+#lyr p{color:var(--text);opacity:.45;cursor:pointer;font-size:1.5rem;font-weight:700;line-height:1.3;margin:.55em 0;transform-origin:left center;transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);will-change:opacity,transform}
+#lyr p.now{opacity:1;transform:scale(1.04)}
+#lyr p.plain{opacity:1;font-size:1.15rem;font-weight:500;cursor:default;transform:none}
 .ovl{position:fixed;inset:0;z-index:6;overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));background:radial-gradient(120% 50% at 50% -8%,var(--bg2),transparent 70%),var(--bg);animation:sl .3s cubic-bezier(.2,.8,.2,1)}
 
 .phd{display:flex;align-items:center;margin:2px 0 4px}.pback{width:54px;height:54px;padding:0;border-radius:50%;font-size:1.4rem}
@@ -144,26 +159,38 @@ textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(
 .res{padding:14px 16px;border-radius:22px;border:1px solid var(--bd);background:var(--card);margin:10px 0;cursor:pointer}
 .badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.75rem;font-weight:700;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--act);margin:0 6px 4px 0}
 .lg{padding:10px 0;border-bottom:1px solid var(--bd);font-size:.9rem;word-break:break-word}
-#lyr p.plain{color:var(--text);font-size:1.1rem;font-weight:500;cursor:default}
+
 .lrow{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:var(--card);border:1px solid var(--bd);border-radius:24px;margin:10px 0;font-weight:600}
 html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition:none!important}
 html.rm .w{stroke-dashoffset:0!important}
-button,.btn{transition:transform .15s,background-color .2s,color .2s}
-button:active,.btn:active{transform:scale(.94)}
-@keyframes up{from{opacity:0;transform:translateY(14px)}}
+button,.btn{transition:transform var(--dur-fast) var(--ease),background-color var(--dur) var(--ease),color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+button:active,.btn:active{transform:scale(.97)}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
 @keyframes sl{from{transform:translateY(100%)}}
 @keyframes fd{from{opacity:0}}
 @keyframes br{50%{transform:scale(1.03)}}
-.enter .track,#pllist .track{animation:up .4s both}
-.enter .track:nth-child(2),#pllist .track:nth-child(2){animation-delay:.05s}
-.enter .track:nth-child(3),#pllist .track:nth-child(3){animation-delay:.1s}
-.enter .track:nth-child(4),#pllist .track:nth-child(4){animation-delay:.15s}
-.enter .track:nth-child(n+5),#pllist .track:nth-child(n+5){animation-delay:.2s}
-main section:not([hidden]){animation:fd .3s}
-#mini:not([hidden]),#full:not([hidden]){animation:sl .35s cubic-bezier(.2,.8,.2,1)}
-#sheet:not([hidden]){animation:fd .2s}
-#sheet>div{animation:sl .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes inR{from{opacity:0;transform:translateX(36px)}}
+@keyframes inL{from{opacity:0;transform:translateX(-36px)}}
+@keyframes zi{from{opacity:0;transform:scale(.94)}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes shimmer{to{background-position:-200% 0}}
+.track{position:relative;transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.track.now::before{content:'';position:absolute;left:5px;top:24%;bottom:24%;width:4px;border-radius:2px;background:var(--grad);animation:grow var(--dur) var(--ease-out)}
+.grid .track.now::before{display:none}
+.enter .track,#pllist .track{animation:up var(--dur-slow) var(--ease-out) both;animation-delay:calc(var(--i,0)*45ms)}
+main section:not([hidden]){animation:fd var(--dur) var(--ease)}
+main section.in-r:not([hidden]){animation:inR var(--dur-slow) var(--ease-out) both}
+main section.in-l:not([hidden]){animation:inL var(--dur-slow) var(--ease-out) both}
+#mini:not([hidden]),#full:not([hidden]){animation:sl var(--dur-slow) var(--ease-out)}
+#sheet:not([hidden]){animation:fd var(--dur-fast) var(--ease)}
+#sheet>div{animation:sl var(--dur) var(--ease-out)}
+.empty{animation:zi var(--dur-slow) var(--ease-out) both}
+.res,.note{animation:up var(--dur) var(--ease-out) both}
 .playing #big{animation:br 3.2s ease-in-out infinite}
+.skel{border-radius:16px;background:linear-gradient(90deg,var(--card) 25%,color-mix(in srgb,var(--text) 11%,transparent) 50%,var(--card) 75%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+.skrow{display:flex;gap:14px;align-items:center;padding:10px 12px}.skrow>.skel{width:72px;height:72px;border-radius:22px;flex:none}
+.skl{flex:1}.skl .skel{height:15px;margin:9px 0}.skl .skel:last-child{width:55%;height:11px}
+.res.sk{cursor:default}.res.sk .skel{height:14px;margin:8px 0}.res.sk .skel:first-child{width:60%;height:18px}.res.sk .skel:last-child{width:40%}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}.w{stroke-dashoffset:0!important}}
 #splash{position:fixed;inset:0;z-index:9;background:radial-gradient(120% 55% at 50% -8%,var(--bg2),transparent 70%),var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .5s,visibility .5s}
 #splash.out{opacity:0;visibility:hidden}
@@ -172,7 +199,7 @@ main section:not([hidden]){animation:fd .3s}
 @keyframes dw{to{stroke-dashoffset:0}}
 .w{stroke-dasharray:1;stroke-dashoffset:1;animation:dw .9s .3s ease forwards}
 .w:nth-child(2){animation-delay:.5s}.w:nth-child(3){animation-delay:.7s}
-.sn{font:800 2.2rem/1 Onest,sans-serif;display:flex;align-items:flex-start;gap:4px;animation:up .6s .6s both}
+.sn{font:800 2.2rem/1 var(--font);display:flex;align-items:flex-start;gap:4px;animation:up .6s .6s both}
 .sn svg{margin-top:-2px}
 #splash small{animation:up .6s .9s both}
 </style>
@@ -204,6 +231,7 @@ main section:not([hidden]){animation:fd .3s}
 <div class="glass sg"><h2>Анимации и цвет</h2><div class="lrow"><span>Меньше движения</span><button id="rm" class="sw" aria-label="Меньше движения"></button></div><div class="lrow"><span>Цвет по обложке</span><button id="dyn" class="sw" aria-label="Цвет по обложке"></button></div><small class="hint">«Цвет по обложке» подстраивает акцент под играющий трек. Выбор цвета вручную выключает этот режим.</small>
 </div>
 <h2>Иконка приложения</h2><div id="s-ic"></div><small class="hint">Иконка меняется в приложении, на заставке и во вкладке браузера. Значок на главном экране Android обновляет сам и не всегда сразу: если не поменялся, удали приложение и установи заново.</small>
+<button id="icDl" style="margin-top:14px">Скачать PNG-иконки для установки</button><small id="icDlm" class="hint">Сохранит выбранный вариант пятью файлами: favicon-32.png, icon-192.png, icon-512.png, icon-512-maskable.png и apple-touch-icon.png. Загрузи их на GitHub в корень репозитория рядом с index.html: тогда значок появится на главном экране.</small>
 </div>
 <div id="set-b" hidden>
 <div class="glass sg"><h2>Тексты из интернета</h2>
