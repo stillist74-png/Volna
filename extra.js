@@ -82,8 +82,12 @@ return Object.assign(e,{_d:{ms,type:'http'}})}
 const SCACHE=new Map(),SCTTL=10*60*1000;
 window.lsCacheClear=()=>SCACHE.clear();
 const nrmC=x=>String(x||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s]+/gu,' ').replace(/\s+/g,' ').trim();
-function cleanQ(x){return String(x||'').replace(/\.(mp3|m4a|flac|wav|ogg|opus)$/i,'').replace(/_+/g,' ').replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\b(feat|ft|prod)\.?\s.*$/i,' ').replace(/\s*[–—-]\s*(official|lyrics?|audio|video|remix|remaster(ed)?).*$/i,' ').replace(/\s+/g,' ').trim()}
-function splitQ(title,artist){let t=cleanQ(title),a=cleanQ(artist);if(!a){const m=t.match(/^(.+?)\s[–—-]\s(.+)$/);if(m){a=m[1].trim();t=m[2].trim()}}return {t:t||String(title||'').trim(),a}}
+function cleanQ(x){return String(x||'').replace(/\.(mp3|m4a|flac|wav|ogg|opus)$/i,'').replace(/_+/g,' ').replace(/[\(\[\{][^\)\]\}]*[\)\]\}]/g,' ')
+.replace(/(https?:\/\/)?(www\.)?[\p{L}\d-]+\.(ru|net|com|org|me|fm|su|ua|kz|by|cc|io|pro)(?![\p{L}\d])/giu,' ')
+.replace(/^\s*\d{1,3}\s*[.)_-]\s*/,'').replace(/\b\d{2,3}\s?kbps\b/gi,' ').replace(/\s(feat|ft|prod)\.?\s.*$/i,' ')
+.replace(/\s*[–—|-]\s*(official|lyrics?|audio|video|music video|клип|официальный|премьера|текст).*$/i,' ').replace(/\s+/g,' ').replace(/^[\s–—-]+|[\s–—-]+$/g,'')}
+function splitQ(title,artist){let t=cleanQ(title),a=cleanQ(artist);if(/unknown|неизвест/i.test(a))a='';const m=t.match(/^(.+?)\s+[–—-]\s+(.+)$/);
+if(m){if(!a||nrmC(m[1])===nrmC(a)){a=m[1].trim();t=m[2].trim()}else if(nrmC(m[2])===nrmC(a))t=m[1].trim()}return {t:t||String(title||'').trim(),a}}
 function rank(res,t,a,dur){const T=nrmC(t),A=nrmC(a);
 for(const r of res){const rt=nrmC(r.trackName||r.name),ra=nrmC(r.artistName);let s=0;
 if(T){if(rt===T)s+=100;else if(rt.startsWith(T)||T.startsWith(rt))s+=70;else if(rt.includes(T)||T.includes(rt))s+=45}
@@ -96,29 +100,34 @@ const base=srcBase();if(!/^https:\/\//i.test(base)&&!/^http:\/\/localhost/i.test
 const {t,a}=splitQ(title,artist),key=base+'|'+nrmC(t)+'|'+nrmC(a),hit=SCACHE.get(key);
 if(hit&&Date.now()-hit.at<SCTTL)return rank(hit.v.map(x=>Object.assign({},x)),t,a,dur).slice(0,20);
 const T0=performance.now();
-const one=async q=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
-try{const r=await fetch(base+'/api/search?'+q,{signal:ac.signal});if(!r.ok)throw new Error('Сервер ответил ошибкой '+r.status);const j=await r.json();return Array.isArray(j)?j:[]}finally{clearTimeout(tm)}};
-try{const tries=[],q1=new URLSearchParams();if(t)q1.set('track_name',t);if(a)q1.set('artist_name',a);tries.push(q1);
-if(t)tries.push(new URLSearchParams({q:(a?a+' ':'')+t}));
-if(t&&a&&t.split(' ').length>1)tries.push(new URLSearchParams({q:t}));
-let j=[];for(const q of tries){j=await one(q);if(j.length)break}
-if(j.length){SCACHE.set(key,{at:Date.now(),v:j});if(SCACHE.size>30)SCACHE.delete(SCACHE.keys().next().value)}
-return rank(j,t,a,dur).slice(0,20)}
-catch(e){throw await explain(e,base,T0)}}
+const one=async q=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+try{const r=await fetch(base+'/api/search?'+new URLSearchParams(q),{signal:ac.signal});if(!r.ok)throw new Error('Сервер ответил ошибкой '+r.status);const j=await r.json();return Array.isArray(j)?j:[]}finally{clearTimeout(tm)}};
+const a1=a.split(/\s*(?:,|;|&|\/|\sx\s|\sи\s)\s*/i)[0],qs=[];
+if(t){if(a){qs.push({track_name:t,artist_name:a1},{q:a1+' '+t},{track_name:a,artist_name:t})}qs.push({track_name:t},{q:t})}else qs.push({q:a});
+const res=await Promise.allSettled(qs.map(one)),ok=res.filter(x=>x.status==='fulfilled');
+if(!ok.length)throw await explain(res[0].reason,base,T0);
+const seen=new Map();for(const x of ok)for(const r of x.value)seen.set(r.id!=null?r.id:r.trackName+'|'+r.artistName+'|'+r.duration,r);
+const j=[...seen.values()],words=nrmC(t).split(' '),near=j.filter(r=>{const n=nrmC(r.trackName||r.name);return words.some(w=>w.length>1&&n.includes(w))});
+const list=near.length?near:j;
+if(list.length){SCACHE.set(key,{at:Date.now(),v:list});if(SCACHE.size>30)SCACHE.delete(SCACHE.keys().next().value)}
+return rank(list,t,a,dur).slice(0,20)}
 function openSearch(){
 if(!cur){return}
 const t=cur,P=panel('ls','Найти текст');const o=P.o;
 if(pref('ls')!=='1'){
 const c=el('div','empty');c.append(el('div','eic','🌐'),el('b','','Поиск в интернете выключен'),el('p','','Когда он включён, название и исполнитель трека отправляются выбранному серверу текстов, и только в момент нажатия «Искать».'));
 const b=el('button','fill','Включить поиск');b.onclick=()=>{pref('ls','1');if(window.syncLs)window.syncLs();P.o.remove();openSearch()};c.append(b);o.append(c);return}
-const f1=el('input','q'),f2=el('input','q');f1.value=t.name;f2.value=t.artist||'';f1.placeholder='Название';f2.placeholder='Исполнитель';f2.style.marginTop='8px';
+const f1=el('input','q'),f2=el('input','q');const g0=splitQ(t.name,t.artist);f1.value=g0.t;f2.value=g0.a;f1.placeholder='Название';f2.placeholder='Исполнитель';f2.style.marginTop='8px';
 const srcl=el('small','','Источник: '+(pref('src')==='custom'?(srcBase()||'свой сервер (адрес не указан)'):'LRCLIB (lrclib.net)')+'. Сменить: Настройки → Бэкап и EQ.');srcl.className='hint';
 const go=el('button','fill','Искать');go.style.cssText='width:100%;margin:4px 0 10px';
 const out=el('div','');out.id='lsout';const note=el('small','','Тексты принадлежат правообладателям. Используй их для личного прослушивания.');note.className='hint';
-o.append(f1,f2,srcl,go,out,note);
+const alt=el('div','row'),web=el('button','','Найти в Google'),own=el('button','','Вставить свой текст');alt.append(web,own);
+web.onclick=()=>window.open('https://www.google.com/search?q='+encodeURIComponent((f2.value+' '+f1.value+' текст песни').trim()),'_blank','noopener');
+own.onclick=()=>{P.o.remove();openEditor(t)};
+o.append(f1,f2,srcl,go,out,alt,note);
 async function run(){out.textContent='';for(let k=0;k<3;k++){const c=el('div','res sk');c.append(el('div','skel'),el('div','skel'),el('div','skel'));out.append(c)}out.append(el('small','hint','Ищу… Сервер иногда отвечает медленно, подожди до 25 секунд.'));go.disabled=true;
 try{const d=isFinite(a.duration)?a.duration:0,res=await lrcSearch(f1.value.trim(),f2.value.trim(),d);out.textContent='';
-if(!res.length){out.append(el('div','note','Ничего не нашлось. Попробуй изменить название или убрать лишние слова в скобках.'));return}
+if(!res.length){out.append(el('div','note','Ничего не нашлось. Проверь название и исполнителя. Или найди текст в Google, скопируй его и нажми «Вставить свой текст».'));return}
 for(const r of res)out.append(card(r,d))}
 catch(e){log('lyrics','Поиск текста: '+(e&&e.message),e&&e._d);out.textContent='';const nt=el('div','note','Не получилось: '+String((e&&e.message)||'ошибка').replace(/\.+$/,'')+'.'),rb=el('button','','Повторить');rb.style.marginTop='12px';rb.onclick=run;nt.append(el('br'),rb);out.append(nt)}
 finally{go.disabled=false}}
@@ -138,7 +147,7 @@ ok.onclick=()=>apply(syn||pl,false);
 if(!syn){const e2=el('button','','Использовать и расставить метки');e2.onclick=()=>apply(pl,true);row.append(e2)}
 c.append(pv,row)};
 return c}
-go.onclick=run;[f1,f2].forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter')run()}))}
+go.onclick=run;setTimeout(run,0);[f1,f2].forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter')run()}))}
 
 /* ===================== СТАТИСТИКА ===================== */
 const SK='vstats';let ST={d:{},art:{},gen:{},ach:{},st:{cur:0,best:0,last:0},night:0},cnt=0;
