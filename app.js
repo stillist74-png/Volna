@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),a=$('a');
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 let dbReady=false,enter=true,db,tracks=[],lists=[],cur=null,queue=[],onlyFav=false,shuffle=false,repeat=false,url,timer,lines=[],active=-1,openPl=null;
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
-const APPV='2026.12.25';
+const APPV='2026.12.25-3';
 let LOG=[];try{LOG=JSON.parse(pref('vlog')||'[]')}catch(e){}
 function log(k,m,d){try{const e={t:Date.now(),k,m:String(m).slice(0,300)};if(d)e.d=d;LOG.push(e);if(LOG.length>150)LOG=LOG.slice(-150);pref('vlog',JSON.stringify(LOG))}catch(e){}}
 const put=(s,o)=>{if(!db)return;try{db.transaction(s,'readwrite').objectStore(s).put(o).onerror=()=>{log('db','Не удалось сохранить в базу (возможно, кончилось место)');$('msg').textContent='Не удалось сохранить: возможно, кончилось место.'}}catch(e){log('db','Ошибка записи в базу: '+(e&&e.message));$('msg').textContent='Не удалось сохранить.'}};
@@ -370,7 +370,7 @@ function posState(){if(!('mediaSession'in navigator)||!navigator.mediaSession.se
 if(isFinite(a.duration)&&a.duration>0)try{navigator.mediaSession.setPositionState({duration:a.duration,position:Math.min(a.currentTime,a.duration),playbackRate:a.playbackRate||1})}catch(e){}}
 $('rm').onclick=()=>{rm=!rm;pref('rm',rm?'1':'');applyRm()};
 $('dyn').onclick=()=>{dyn=!dyn;pref('dyn',dyn?'1':'');applyDyn()};
-applyRm();applyDyn();
+applyRm();applyDyn();$('ver').textContent='Версия '+APPV+(matchMedia('(prefers-reduced-motion: reduce)').matches?'. В телефоне отключены анимации, поэтому часть из них не показывается.':'');
 addEventListener('error',e=>log('js',(e.message||'Ошибка')+(e.filename?' ('+String(e.filename).split('/').pop()+':'+e.lineno+')':'')));
 addEventListener('unhandledrejection',e=>log('js','Необработанная ошибка: '+((e.reason&&e.reason.message)||e.reason)));
 $('sort').onchange=render;$('qbtn').onclick=showQueue;
