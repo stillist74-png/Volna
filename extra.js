@@ -123,7 +123,7 @@ const go=el('button','fill','Искать');go.style.cssText='width:100%;margin:
 const out=el('div','');out.id='lsout';const note=el('small','','Тексты принадлежат правообладателям. Используй их для личного прослушивания.');note.className='hint';
 const alt=el('div','row'),web=el('button','','Найти в Google'),own=el('button','','Вставить свой текст');alt.append(web,own);
 web.onclick=()=>window.open('https://www.google.com/search?q='+encodeURIComponent((f2.value+' '+f1.value+' текст песни').trim()),'_blank','noopener');
-own.onclick=()=>{P.o.remove();openEditor(t)};
+own.onclick=()=>{P.o.remove();openEditor(t);const b=[...document.querySelectorAll('#ed button')].find(x=>x.textContent==='Вставить текст');if(b)b.click()};
 o.append(f1,f2,srcl,go,out,alt,note);
 async function run(){out.textContent='';for(let k=0;k<3;k++){const c=el('div','res sk');c.append(el('div','skel'),el('div','skel'),el('div','skel'));out.append(c)}out.append(el('small','hint','Ищу… Сервер иногда отвечает медленно, подожди до 25 секунд.'));go.disabled=true;
 try{const d=isFinite(a.duration)?a.duration:0,res=await lrcSearch(f1.value.trim(),f2.value.trim(),d);out.textContent='';
