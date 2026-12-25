@@ -131,7 +131,7 @@ $('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').hidden=true};
 function play(t,q){
 if(!xfSkip)stopX();cur=t;$('msg').textContent='';if(q)queue=q;plays[t.id]=(plays[t.id]||0)+1;pref('plays',JSON.stringify(plays));URL.revokeObjectURL(url);url=URL.createObjectURL(t.blob);a.src=url;eqApply();a.play().catch(()=>{});
 $('mini').hidden=false;$('mt').textContent=$('ft').textContent=t.name;setCover($('mc'),t);setCover($('big'),t);if(dyn)dynColor(t);$('where').textContent=t.artist||'Сейчас играет';
-setHeart(!!t.fav);lyrics(t.lrc);render();
+setHeart(!!t.fav);lyrics(t.lrc);render();if(smoothOK())for(const id of ['big','ft'])if($(id).animate)$(id).animate([{opacity:0,translate:'28px 0'},{opacity:1,translate:'0 0'}],{duration:380,easing:'ease-out'});
 mediaMeta(t)}
 function step(d){const q=queue.length?queue:tracks;if(!q.length)return;let i=q.indexOf(cur)+d;
 if(shuffle&&q.length>1){do i=Math.floor(Math.random()*q.length);while(q[i]===cur)}
