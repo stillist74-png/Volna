@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),a=$('a');
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 let dbReady=false,enter=true,db,tracks=[],lists=[],cur=null,queue=[],onlyFav=false,shuffle=false,repeat=false,url,timer,lines=[],active=-1,openPl=null;
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
-const APPV='2026.12.25-3';
+const APPV='2026.12.25-5';
 let LOG=[];try{LOG=JSON.parse(pref('vlog')||'[]')}catch(e){}
 function log(k,m,d){try{const e={t:Date.now(),k,m:String(m).slice(0,300)};if(d)e.d=d;LOG.push(e);if(LOG.length>150)LOG=LOG.slice(-150);pref('vlog',JSON.stringify(LOG))}catch(e){}}
 const put=(s,o)=>{if(!db)return;try{db.transaction(s,'readwrite').objectStore(s).put(o).onerror=()=>{log('db','Не удалось сохранить в базу (возможно, кончилось место)');$('msg').textContent='Не удалось сохранить: возможно, кончилось место.'}}catch(e){log('db','Ошибка записи в базу: '+(e&&e.message));$('msg').textContent='Не удалось сохранить.'}};
@@ -144,18 +144,26 @@ b.scrollTo({top:Math.max(0,lp[i]-b.clientHeight/2),behavior:smooth&&smoothOK()?'
 addEventListener('resize',()=>{lpOk=false});
 $('lyr').addEventListener('touchstart',()=>{lyrTouch=Date.now()},{passive:true});$('lyr').addEventListener('wheel',()=>{lyrTouch=Date.now()},{passive:true});
 function lyrics(src=''){
-lines=[];active=-1;lpOk=false;
+lines=[];active=-1;lpOk=false;est=false;const o=(cur&&cur.off)||0;$('lyv').textContent=(o>0?'+':'')+String(o).replace('.',',')+' с';
 for(const s of src.split('\n')){const marks=[...s.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)],text=s.replace(/\[[^\]]*\]/g,'').trim();for(const m of marks)lines.push({t:+m[1]*60+ +m[2],text:text||'♪'})}
 lines.sort((x,y)=>x.t-y.t);const box=$('lyr');box.textContent='';
 for(const n of lines){const p=el('p','',n.text);p.onclick=()=>a.currentTime=n.t;box.append(p)}
 if(!lines.length){const pl=src.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/^\[[a-z]{2,}:.*\]$/i.test(x));
-if(pl.length){for(const x of pl)box.append(el('p','plain',x))}else box.textContent='Для этого трека нет текста. Нажми «Найти текст» или «Править текст».'}}
+if(pl.length){for(const x of pl){const n={t:Infinity,text:x},p=el('p','',x);p.onclick=()=>{if(isFinite(n.t))a.currentTime=n.t};lines.push(n);box.append(p)}est=true}else box.textContent='Для этого трека нет текста. Нажми «Найти текст» или «Править текст».'}lyBar()}
+let est=false;
+function lyBar(){const on=!$('lyr').hidden&&lines.length>0;$('lyoff').hidden=!on||est;$('lyest').hidden=!on||!est}
+function estimate(){const d=a.duration;if(!est||!isFinite(d)||!d)return;const w=lines.map(n=>n.text.length+12),sum=w.reduce((x,y)=>x+y,0);let s=d*.07;lines.forEach((n,i)=>{n.t=s;s+=d*.88*w[i]/sum})}
+function syncLyr(){if(!lines.length)return;estimate();const now=a.currentTime+.25+(est?0:(cur&&cur.off)||0);let i=-1;while(i+1<lines.length&&lines[i+1].t<=now)i++;
+if(i===active)return;const p=$('lyr').children;if(p[active])p[active].classList.remove('now');active=i;if(p[i]){p[i].classList.add('now');if(Date.now()-lyrTouch>3000)lyrScroll(i)}}
+function lyLoop(){if(a.paused)return;syncLyr();requestAnimationFrame(lyLoop)}
+a.addEventListener('playing',()=>requestAnimationFrame(lyLoop));
+function nudge(d){if(!cur)return;cur.off=Math.round(((cur.off||0)+d)*10)/10;put('t',cur);$('lyv').textContent=(cur.off>0?'+':'')+String(cur.off).replace('.',',')+' с';syncLyr()}
+$('lyl').onclick=()=>nudge(-.5);$('lye').onclick=()=>nudge(.5);
 const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
 a.ontimeupdate=()=>{if(xfT&&canVol&&!xfOn&&!repeat&&!a.paused&&a.duration>xfT*2+1&&a.duration-a.currentTime<=xfT)startX();
 posState();
 $('seek').max=a.duration||0;$('seek').value=a.currentTime;$('seek').style.setProperty('--p',(a.duration?a.currentTime/a.duration*100:0)+'%');$('time').textContent=fmt(a.currentTime)+' из '+fmt(a.duration);
-let i=-1;while(i+1<lines.length&&lines[i+1].t<=a.currentTime)i++;
-if(i!==active&&lines.length){const p=$('lyr').children;if(p[active])p[active].classList.remove('now');active=i;if(p[i]){p[i].classList.add('now');if(Date.now()-lyrTouch>3000)lyrScroll(i)}}};
+syncLyr()};
 a.onplay=a.onpause=()=>{if(!a.paused&&ctx&&ctx.state!=='running')ctx.resume();if(xfOn&&a.paused&&performance.now()-xfT0>600)stopX();if('mediaSession'in navigator)navigator.mediaSession.playbackState=a.paused?'paused':'playing';$('play').textContent=$('mp').textContent=a.paused?'▶':'❚❚';$('full').classList.toggle('playing',!a.paused)};
 a.onended=()=>{if(repeat){a.currentTime=0;a.play()}else step(1)};
 a.onerror=()=>{if(!cur)return;const er=a.error,c=er?er.code:0,why=({1:'загрузка прервана',2:'ошибка чтения файла',3:'файл повреждён или не декодируется',4:'формат не поддерживается этим браузером'})[c]||'неизвестная ошибка',ty=(cur.blob&&cur.blob.type)||'';
@@ -169,7 +177,7 @@ function openFull(){$('full').hidden=false;if(!pushed){history.pushState({f:1},'
 function closeFull(){$('full').hidden=true;if(pushed){pushed=false;history.back()}}
 addEventListener('popstate',()=>{if(!$('full').hidden){pushed=false;$('full').hidden=true}});
 $('open').onclick=openFull;$('close').onclick=closeFull;
-$('txt').onclick=()=>{const on=$('lyr').hidden;$('lyr').hidden=!on;$('big').hidden=on;$('txt').textContent=on?'Обложка':'Текст';if(on){lpOk=false;requestAnimationFrame(()=>lyrScroll(Math.max(active,0),false))}};
+$('txt').onclick=()=>{const on=$('lyr').hidden;$('lyr').hidden=!on;$('big').hidden=on;$('txt').textContent=on?'Обложка':'Текст';lyBar();if(on){lpOk=false;requestAnimationFrame(()=>lyrScroll(Math.max(active,0),false))}};
 $('sh').onclick=e=>{shuffle=!shuffle;e.target.classList.toggle('on',shuffle)};
 $('rep').onclick=e=>{repeat=!repeat;e.target.classList.toggle('on',repeat)};
 $('like').onclick=$('mh').onclick=()=>{if(!cur)return;cur.fav=!cur.fav;setHeart(!!cur.fav);put('t',cur);render()};
