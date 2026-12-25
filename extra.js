@@ -71,15 +71,40 @@ window.__ed={rows:()=>rows,sel:()=>sel,save}}
 
 /* ===================== ПОИСК ТЕКСТОВ ===================== */
 const srcBase=()=>pref('src')==='custom'?(pref('srcUrl')||'').trim().replace(/\/+$/,''):'https://lrclib.net';
-async function lrcSearch(title,artist){
+async function explain(e,base,T0){const ms=Math.round(performance.now()-T0);
+if(e&&e.name==='AbortError')return Object.assign(new Error('Сервер не ответил за 25 секунд. Попробуй ещё раз позже.'),{_d:{ms,type:'timeout'}});
+if(e instanceof SyntaxError)return Object.assign(new Error('Сервер прислал непонятный ответ'),{_d:{ms,type:'json'}});
+if(/Failed to fetch|NetworkError|Load failed/i.test(e&&e.message)){let probe='unreachable';
+try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);await fetch(base+'/api/search?track_name=ping',{mode:'no-cors',signal:ac.signal});clearTimeout(tm);probe='reachable'}catch(e2){}
+const msg=probe==='reachable'?'Сервер доступен, но браузер не разрешает приложению читать его ответ (CORS). Этот источник из приложения не работает.':(navigator.onLine?'Сервер недоступен из этой сети.':'Нет связи с интернетом.');
+return Object.assign(new Error(msg),{_d:{ms,type:'network',probe,host:base.replace(/^https?:\/\//,'')}})}
+return Object.assign(e,{_d:{ms,type:'http'}})}
+const SCACHE=new Map(),SCTTL=10*60*1000;
+window.lsCacheClear=()=>SCACHE.clear();
+const nrmC=x=>String(x||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s]+/gu,' ').replace(/\s+/g,' ').trim();
+function cleanQ(x){return String(x||'').replace(/\.(mp3|m4a|flac|wav|ogg|opus)$/i,'').replace(/_+/g,' ').replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\b(feat|ft|prod)\.?\s.*$/i,' ').replace(/\s*[–—-]\s*(official|lyrics?|audio|video|remix|remaster(ed)?).*$/i,' ').replace(/\s+/g,' ').trim()}
+function splitQ(title,artist){let t=cleanQ(title),a=cleanQ(artist);if(!a){const m=t.match(/^(.+?)\s[–—-]\s(.+)$/);if(m){a=m[1].trim();t=m[2].trim()}}return {t:t||String(title||'').trim(),a}}
+function rank(res,t,a,dur){const T=nrmC(t),A=nrmC(a);
+for(const r of res){const rt=nrmC(r.trackName||r.name),ra=nrmC(r.artistName);let s=0;
+if(T){if(rt===T)s+=100;else if(rt.startsWith(T)||T.startsWith(rt))s+=70;else if(rt.includes(T)||T.includes(rt))s+=45}
+if(A){if(ra===A)s+=60;else if(ra.includes(A)||A.includes(ra))s+=35}
+if(dur&&r.duration){const d=Math.abs(r.duration-dur);if(d<=2)s+=40;else if(d<=5)s+=20;else if(d<=10)s+=5}
+if(r.syncedLyrics)s+=15;else if(r.plainLyrics)s+=5;if(r.instrumental)s-=10;r._s=s}
+return res.sort((x,y)=>y._s-x._s)}
+async function lrcSearch(title,artist,dur){
 const base=srcBase();if(!/^https:\/\//i.test(base)&&!/^http:\/\/localhost/i.test(base))throw new Error('Адрес сервера должен начинаться с https://');
-const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);
-try{const q=new URLSearchParams();if(title)q.set('track_name',title);if(artist)q.set('artist_name',artist);
-let r=await fetch(base+'/api/search?'+q,{signal:ac.signal});if(!r.ok)throw new Error('Сервер ответил ошибкой '+r.status);let j=await r.json();
-if((!Array.isArray(j)||!j.length)&&title){r=await fetch(base+'/api/search?'+new URLSearchParams({q:(artist?artist+' ':'')+title}),{signal:ac.signal});if(r.ok)j=await r.json()}
-return Array.isArray(j)?j.slice(0,20):[]}
-catch(e){if(e&&e.name==='AbortError')throw new Error('Сервер долго не отвечает');if(e instanceof SyntaxError)throw new Error('Сервер прислал непонятный ответ');if(/Failed to fetch|NetworkError|Load failed/i.test(e&&e.message))throw new Error(navigator.onLine?'Сервер не ответил или браузер запретил запрос':'Нет связи с интернетом');throw e}
-finally{clearTimeout(tm)}}
+const {t,a}=splitQ(title,artist),key=base+'|'+nrmC(t)+'|'+nrmC(a),hit=SCACHE.get(key);
+if(hit&&Date.now()-hit.at<SCTTL)return rank(hit.v.map(x=>Object.assign({},x)),t,a,dur).slice(0,20);
+const T0=performance.now();
+const one=async q=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
+try{const r=await fetch(base+'/api/search?'+q,{signal:ac.signal});if(!r.ok)throw new Error('Сервер ответил ошибкой '+r.status);const j=await r.json();return Array.isArray(j)?j:[]}finally{clearTimeout(tm)}};
+try{const tries=[],q1=new URLSearchParams();if(t)q1.set('track_name',t);if(a)q1.set('artist_name',a);tries.push(q1);
+if(t)tries.push(new URLSearchParams({q:(a?a+' ':'')+t}));
+if(t&&a&&t.split(' ').length>1)tries.push(new URLSearchParams({q:t}));
+let j=[];for(const q of tries){j=await one(q);if(j.length)break}
+if(j.length){SCACHE.set(key,{at:Date.now(),v:j});if(SCACHE.size>30)SCACHE.delete(SCACHE.keys().next().value)}
+return rank(j,t,a,dur).slice(0,20)}
+catch(e){throw await explain(e,base,T0)}}
 function openSearch(){
 if(!cur){return}
 const t=cur,P=panel('ls','Найти текст');const o=P.o;
@@ -91,12 +116,11 @@ const srcl=el('small','','Источник: '+(pref('src')==='custom'?(srcBase()
 const go=el('button','fill','Искать');go.style.cssText='width:100%;margin:4px 0 10px';
 const out=el('div','');out.id='lsout';const note=el('small','','Тексты принадлежат правообладателям. Используй их для личного прослушивания.');note.className='hint';
 o.append(f1,f2,srcl,go,out,note);
-async function run(){out.textContent='';out.append(el('div','note','Ищу…'));go.disabled=true;
-try{const res=await lrcSearch(f1.value.trim(),f2.value.trim());out.textContent='';
+async function run(){out.textContent='';for(let k=0;k<3;k++){const c=el('div','res sk');c.append(el('div','skel'),el('div','skel'),el('div','skel'));out.append(c)}out.append(el('small','hint','Ищу… Сервер иногда отвечает медленно, подожди до 25 секунд.'));go.disabled=true;
+try{const d=isFinite(a.duration)?a.duration:0,res=await lrcSearch(f1.value.trim(),f2.value.trim(),d);out.textContent='';
 if(!res.length){out.append(el('div','note','Ничего не нашлось. Попробуй изменить название или убрать лишние слова в скобках.'));return}
-const d=isFinite(a.duration)?a.duration:0;res.sort((x,y)=>Math.abs((x.duration||0)-d)-Math.abs((y.duration||0)-d));
 for(const r of res)out.append(card(r,d))}
-catch(e){log('lyrics','Поиск текста: '+(e&&e.message));out.textContent='';out.append(el('div','note','Не получилось: '+(e&&e.message||'ошибка')+'.'))}
+catch(e){log('lyrics','Поиск текста: '+(e&&e.message),e&&e._d);out.textContent='';const nt=el('div','note','Не получилось: '+String((e&&e.message)||'ошибка').replace(/\.+$/,'')+'.'),rb=el('button','','Повторить');rb.style.marginTop='12px';rb.onclick=run;nt.append(el('br'),rb);out.append(nt)}
 finally{go.disabled=false}}
 function card(r,d){const c=el('div','res'),syn=r.syncedLyrics&&String(r.syncedLyrics).trim(),pl=r.plainLyrics&&String(r.plainLyrics).trim();
 const head=el('div','');head.append(el('b','',r.trackName||r.name||'Без названия'),el('br'),el('small','',[r.artistName,r.albumName,r.duration?mmss(r.duration):''].filter(Boolean).join(' · ')));
@@ -209,7 +233,13 @@ o.append(bar,msg,list);draw()}
 
 /* ===================== НАСТРОЙКИ И КНОПКИ ===================== */
 window.syncLs=()=>{const b=$('lsOn');if(b)b.classList.toggle('on',pref('ls')==='1')};
+async function dlIcons(){const m=$('icDlm');m.textContent='Готовлю файлы…';
+const items=[['favicon-32.png',32,true,1],['icon-192.png',192,true,1],['icon-512.png',512,true,1],['icon-512-maskable.png',512,false,.7],['apple-touch-icon.png',180,false,.85]];
+try{for(const [name,n,round,sc] of items){const u=await rast(icSvg(icon,round,sc),n);if(!u)throw new Error('не удалось нарисовать '+name);const l=document.createElement('a');l.href=u;l.download=name;document.body.append(l);l.click();l.remove();await new Promise(r=>setTimeout(r,600))}
+m.textContent='Готово: 5 файлов в загрузках. Если Chrome спросит про несколько скачиваний, разреши. Загрузи файлы на GitHub рядом с index.html.'}
+catch(e){log('icons','Скачивание иконок: '+(e&&e.message));m.textContent='Не получилось: '+((e&&e.message)||'ошибка')}}
 function wire(){
+if($('icDl'))$('icDl').onclick=dlIcons;
 window.syncLs();
 if($('lsOn'))$('lsOn').onclick=()=>{pref('ls',pref('ls')==='1'?'':'1');window.syncLs()};
 if($('s-src')){const uv=pref('src')==='custom'?'custom':'lrclib';
@@ -222,5 +252,5 @@ if($('logSave'))$('logSave').onclick=()=>{saveText(report(),'volna-report.txt');
 if($('lsb'))$('lsb').onclick=openSearch;
 if($('edb'))$('edb').onclick=()=>openEditor(cur)}
 wire();
-window.openEditor=openEditor;window.openSearch=openSearch;window.openLog=openLog;window.volnaReport=report;
+window.lsTools={splitQ,cleanQ,rank};window.openEditor=openEditor;window.openSearch=openSearch;window.openLog=openLog;window.volnaReport=report;
 })();
