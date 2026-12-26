@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),a=$('a');
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 let dbReady=false,enter=true,db,tracks=[],lists=[],cur=null,queue=[],onlyFav=false,shuffle=false,repeat=false,url,timer,lines=[],active=-1,openPl=null;
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
-const APPV='2026.12.26-7';
+const APPV='2026.12.26-8';
 let LOG=[];try{LOG=JSON.parse(pref('vlog')||'[]')}catch(e){}
 function log(k,m,d){try{const e={t:Date.now(),k,m:String(m).slice(0,300)};if(d)e.d=d;LOG.push(e);if(LOG.length>300)LOG=LOG.slice(-300);pref('vlog',JSON.stringify(LOG))}catch(e){}}
 const pend=[];const put=(s,o)=>{if(!db){pend.push([s,o]);return}try{db.transaction(s,'readwrite').objectStore(s).put(o).onerror=()=>{log('db','Не удалось сохранить в базу (возможно, кончилось место)');$('msg').textContent='Не удалось сохранить: возможно, кончилось место.'}}catch(e){log('db','Ошибка записи в базу: '+(e&&e.message));$('msg').textContent='Не удалось сохранить.'}};
@@ -131,12 +131,12 @@ const b=(txt,fn,cls)=>{const x=el('button',cls||'',txt);x.onclick=fn;box.append(
 b(t.fav?'♥ Убрать из «Мне нравится»':'♡ В «Мне нравится»',()=>{t.fav=!t.fav;put('t',t);if(cur===t)setHeart(!!t.fav);s.hidden=true;render()});
 for(const p of lists){const has=p.ids.includes(t.id);b((has?'✓ В плейлисте «':'В плейлист «')+p.name+'»',()=>{p.ids=has?p.ids.filter(i=>i!==t.id):p.ids.concat(t.id);put('p',p);s.hidden=true;renderPl()})}
 if(!lists.length)box.append(el('p','','Сначала создай плейлист во вкладке «Плейлисты».'));
-const x=b('Удалить трек',()=>{if(x.textContent!=='Удалить трек'){tracks=tracks.filter(n=>n!==t);queue=queue.filter(n=>n!==t);del('t',t.id);for(const p of lists)if(p.ids.includes(t.id)){p.ids=p.ids.filter(i=>i!==t.id);put('p',p)}if(cur===t){stopX();a.pause();a.removeAttribute('src');cur=null;$('mini').hidden=true;closeFull()}s.hidden=true;render();renderPl()}else x.textContent='Точно удалить? Нажми ещё раз'});
+const x=b('Удалить трек',()=>{if(x.textContent!=='Удалить трек'){tracks=tracks.filter(n=>n!==t);queue=queue.filter(n=>n!==t);del('t',t.id);for(const p of lists)if(p.ids.includes(t.id)){p.ids=p.ids.filter(i=>i!==t.id);put('p',p)}if(cur===t){stopX();userPause('удаление трека');log('src','main: источник убран, причина: удаление трека');a.removeAttribute('src');cur=null;$('mini').hidden=true;closeFull()}s.hidden=true;render();renderPl()}else x.textContent='Точно удалить? Нажми ещё раз'});
 b('Закрыть',()=>s.hidden=true,'fill')}
 $('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').hidden=true};
 const hist=[],heard=new Set();let back=false;
 function play(t,q){
-if(!xfSkip)stopX();if(cur&&cur!==t&&!back){hist.push(cur);if(hist.length>200)hist.shift()}heard.add(t);cur=t;$('msg').textContent='';if(q)queue=q;plays[t.id]=(plays[t.id]||0)+1;pref('plays',JSON.stringify(plays));const old=url;url=URL.createObjectURL(t.blob);a.src=url;URL.revokeObjectURL(old);eqApply();safePlay('новый трек');
+if(!xfSkip)stopX();if(cur&&cur!==t&&!back){hist.push(cur);if(hist.length>200)hist.shift()}heard.add(t);cur=t;$('msg').textContent='';if(q)queue=q;plays[t.id]=(plays[t.id]||0)+1;pref('plays',JSON.stringify(plays));const old=url;url=URL.createObjectURL(t.blob);setSrc(url,srcWhy);URL.revokeObjectURL(old);eqApply();safePlay('новый трек');
 $('mini').hidden=false;$('mt').textContent=$('ft').textContent=t.name;setCover($('mc'),t);setCover($('big'),t);if(dyn)dynColor(t);$('where').textContent=t.artist||'Сейчас играет';
 setHeart(!!t.fav);lyrics(t.lrc);markNow();if(smoothOK())for(const id of ['big','ft'])if($(id).animate)$(id).animate([{opacity:0,translate:'28px 0'},{opacity:1,translate:'0 0'}],{duration:380,easing:'ease-out'});
 mediaMeta(t)}
@@ -171,8 +171,8 @@ a.ontimeupdate=()=>{if(xfT&&canVol&&!document.hidden&&!xfOn&&!repeat&&!a.paused&
 posState();
 $('seek').max=a.duration||0;$('seek').value=a.currentTime;$('seek').style.setProperty('--p',(a.duration?a.currentTime/a.duration*100:0)+'%');$('time').textContent=fmt(a.currentTime)+' из '+fmt(a.duration);
 syncLyr()};
-a.onplay=a.onpause=()=>{if(!a.paused&&ctx&&ctx.state!=='running')ctx.resume();if(xfOn&&a.paused&&performance.now()-xfT0>600)stopX();if('mediaSession'in navigator)navigator.mediaSession.playbackState=a.paused?'paused':'playing';$('play').textContent=$('mp').textContent=a.paused?'▶':'❚❚';$('full').classList.toggle('playing',!a.paused)};
-a.onended=()=>{if(repeat){a.currentTime=0;safePlay('повтор')}else step(1)};
+a.onplay=a.onpause=()=>{if(!a.paused&&ctx&&ctx.state!=='running')ctx.resume();if(xfOn&&a.paused&&performance.now()-xfT0>600)stopX();if('mediaSession'in navigator)navigator.mediaSession.playbackState=a.paused&&!(wantStop===null&&(switching||a.ended))?'paused':'playing';$('play').textContent=$('mp').textContent=a.paused?'▶':'❚❚';$('full').classList.toggle('playing',!a.paused)};
+a.onended=()=>{if(repeat){a.currentTime=0;safePlay('повтор')}else{srcWhy='конец трека';step(1)}};
 a.onerror=()=>{if(!cur)return;const er=a.error,c=er?er.code:0,why=({1:'загрузка прервана',2:'ошибка чтения файла',3:'файл повреждён или не декодируется',4:'формат не поддерживается этим браузером'})[c]||'неизвестная ошибка',ty=(cur.blob&&cur.blob.type)||'';
 $('msg').textContent='Не получилось открыть «'+cur.name+'»: '+why+'.';
 log('play','Ошибка воспроизведения: '+why,{code:c,msg:er&&er.message,track:cur.name,type:ty,size:cur.blob&&cur.blob.size,canPlay:ty?a.canPlayType(ty):''})};
@@ -209,7 +209,7 @@ for(const k of ['lib','pl','prof','set'])$('v-'+k).hidden=k!==b.dataset.t;if(b.d
 let x0=null;$('big').ontouchstart=e=>x0=e.touches[0].clientX;
 $('big').ontouchend=e=>{const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>60)step(d<0?1:-1)};
 if('mediaSession'in navigator){const m=navigator.mediaSession,H=(k,f)=>{try{m.setActionHandler(k,f)}catch(e){}};
-H('play',()=>safePlay('уведомление'));H('pause',()=>userPause('уведомление'));H('stop',()=>userPause('уведомление: стоп'));H('nexttrack',()=>step(1));H('previoustrack',()=>step(-1));
+H('play',()=>safePlay('уведомление'));H('pause',()=>userPause('уведомление'));H('stop',()=>userPause('уведомление: стоп'));H('nexttrack',()=>{srcWhy='уведомление: вперёд';step(1)});H('previoustrack',()=>{srcWhy='уведомление: назад';step(-1)});
 H('seekto',e=>{if(e.seekTime!=null)a.currentTime=e.seekTime});
 H('seekbackward',e=>{a.currentTime=Math.max(0,a.currentTime-(e.seekOffset||10))});
 H('seekforward',e=>{a.currentTime=Math.min(a.duration||0,a.currentTime+(e.seekOffset||10))})}
@@ -355,14 +355,14 @@ if(ch){put('t',t);n++}}
 render();renderPl();if(!$('v-prof').hidden)renderProf();$('rtm').textContent='Обновлено треков: '+n+'. Названия не менялись.'};
 let xfT=+pref('xf')||0,xfOn=false,xfSkip=false,xfId=0,xfG=null,xfU='',xfT0=0;
 const canVol=(()=>{try{a.volume=.5;const ok=a.volume===.5;a.volume=1;return ok}catch(e){return false}})();
-function stopX(){clearInterval(xfId);if(xfG){try{xfG.pause()}catch(e){}xfG.removeAttribute('src');xfG.load();xfG=null}if(xfU){URL.revokeObjectURL(xfU);xfU=''}if(xfOn){xfOn=false;a.volume=1}}
+function stopX(){clearInterval(xfId);if(xfG){try{xfG.pause()}catch(e){}log('src',xfG.dataset.id+': источник убран, причина: конец плавного перехода');xfG.removeAttribute('src');xfG.load();xfG=null}if(xfU){URL.revokeObjectURL(xfU);xfU=''}if(xfOn){xfOn=false;a.volume=1}}
 function startX(){const q=queue.length?queue:tracks;if(q.length<2||!cur||!cur.blob)return;
 const from=cur,pos=a.currentTime,T=xfT*1000;xfOn=true;xfT0=performance.now();
-const g=new Audio();g.defaultPlaybackRate=a.playbackRate;xfU=URL.createObjectURL(from.blob);g.src=xfU;xfG=g;
+const g=new Audio();g.dataset.id='xf'+(++xfN);log('src',g.dataset.id+': копия уходящего трека для плавного перехода');for(const ev of ['emptied','abort','error','pause'])g.addEventListener(ev,()=>log('stream',g.dataset.id+': '+ev));g.defaultPlaybackRate=a.playbackRate;xfU=URL.createObjectURL(from.blob);g.src=xfU;xfG=g;
 g.onloadedmetadata=()=>{g.currentTime=Math.max(0,Math.min(pos+.15,(g.duration||pos)-.05));g.volume=1;
 if(ctx&&filt.length&&eq.on){try{ctx.createMediaElementSource(g).connect(filt[0])}catch(e){}}
 g.play().catch(e=>log('play','Плавный переход не запустился: '+e.name))};
-a.volume=0;xfSkip=true;try{step(1)}finally{xfSkip=false}
+a.volume=0;xfSkip=true;srcWhy='плавный переход';try{step(1)}finally{xfSkip=false}
 const t0=performance.now();xfId=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/T);
 if(xfG)xfG.volume=Math.cos(k*Math.PI/2);a.volume=Math.sin(k*Math.PI/2);if(k>=1)stopX()},50)}
 seg($('s-xf'),[['0','Выкл'],['2','2 с'],['4','4 с'],['6','6 с'],['10','10 с']],String(xfT),v=>{xfT=+v;pref('xf',v);if(!+v)stopX()});
@@ -407,14 +407,27 @@ if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWork
 /* ===== фоновое воспроизведение и диагностика ===== */
 var wantStop=null;
 const state=()=>({экран:document.hidden?'фон':'открыт',поз:Math.round(a.currentTime||0),ready:a.readyState,net:a.networkState,ctx:ctx?ctx.state:'нет',ms:'mediaSession'in navigator?navigator.mediaSession.playbackState:'нет'});
-function safePlay(why){wantStop=null;const p=a.play();if(p)p.catch(e=>{if(e.name==='AbortError')return;log('play','Не запустилось ('+why+'): '+e.name+' '+e.message,state());$('msg').textContent='Не удалось запустить музыку. Нажми ▶ ещё раз.';if('mediaSession'in navigator)navigator.mediaSession.playbackState='paused'})}
-function userPause(why){wantStop=why;stopX();a.pause()}
+function safePlay(why){wantStop=null;const p=a.play();if(p)p.catch(e=>{if(e.name==='AbortError'){log('play','Запуск прерван ('+why+'): '+e.message,state());return}switching=false;log('play','Не запустилось ('+why+'): '+e.name+' '+e.message,state());$('msg').textContent='Не удалось запустить музыку. Нажми ▶ ещё раз.';if('mediaSession'in navigator)navigator.mediaSession.playbackState='paused'})}
+function userPause(why){wantStop=why;switching=false;stopX();a.pause();if('mediaSession'in navigator)navigator.mediaSession.playbackState='paused'}
 let ctxTry=[];
 function ctxResume(why){if(!ctx||ctx.state==='running'||ctx.state==='closed'||a.paused)return;const n=Date.now();ctxTry=ctxTry.filter(t=>n-t<30000);if(ctxTry.length>=3)return;ctxTry.push(n);ctx.resume().catch(e=>log('ctx','Не удалось восстановить ('+why+'): '+e.message,state()))}
 function watchCtx(){ctx.onstatechange=()=>{log('ctx','AudioContext: '+ctx.state,state());ctxResume('смена состояния')}}
-a.addEventListener('pause',()=>{if(a.ended)return;log('stop',wantStop?'Пауза: '+wantStop:'Пауза без нажатия в приложении (система, звонок, наушники или смена трека)',state());wantStop=null;pref('alive','')});
-for(const [ev,m] of [['stalled','Поток завис'],['waiting','Ожидание данных'],['abort','Загрузка сменилась (обычно при смене трека)'],['error','Ошибка аудиопотока']])a.addEventListener(ev,()=>{if(cur&&(document.hidden||ev==='error'))log('stream',m,state())});
-let retried=null;a.addEventListener('error',()=>{const t=cur;if(!t||!a.error||a.error.code!==2||retried===t)return;retried=t;const at=a.currentTime,old=url;url=URL.createObjectURL(t.blob);a.src=url;URL.revokeObjectURL(old);a.addEventListener('loadedmetadata',()=>{a.currentTime=at},{once:true});safePlay('повторное открытие файла')});
+const shortSrc=el=>{const u=el.getAttribute('src');return u?(u.startsWith('blob:')?'blob:…'+u.slice(-8):'не blob'):'пусто'};
+const info=()=>Object.assign(state(),{el:'main',src:shortSrc(a),трек:cur&&cur.name,пауза:a.paused});
+let srcWhy='выбор трека',switching=false,seq=0,xfN=0;
+function setSrc(u,why){switching=true;wantStop=null;const n=++seq;a.src=u;srcWhy='выбор трека';log('src','main: новый источник, причина: '+why,info());
+setTimeout(()=>{if(n===seq&&switching&&!wantStop){switching=false;log('play','Трек не заиграл за 8 секунд',info());if(a.paused&&'mediaSession'in navigator)navigator.mediaSession.playbackState='paused'}},8000)}
+let again=0;
+a.addEventListener('pause',()=>{if(a.ended){log('stop','Трек закончился',info());return}
+if(!a.paused){log('stream','Пауза из-за смены источника (норма)',info());return}
+const why=wantStop;log('stop',why?'Пауза: '+why:'Пауза без нажатия в приложении',info());pref('alive','');
+if(why){switching=false;return}
+if(switching&&again!==seq){const n=again=seq;setTimeout(()=>{if(n===seq&&a.paused&&!wantStop)safePlay('одна повторная попытка после паузы при смене трека')},300)}
+else if(switching){switching=false;if('mediaSession'in navigator)navigator.mediaSession.playbackState='paused'}});
+a.addEventListener('playing',()=>{switching=false;log('stream','Играет',info())});
+for(const ev of ['loadstart','emptied','abort','error'])a.addEventListener(ev,()=>log('stream',ev+(ev==='error'?' (код '+(a.error&&a.error.code)+')':''),info()));
+for(const ev of ['stalled','waiting'])a.addEventListener(ev,()=>{if(cur&&document.hidden)log('stream',ev,info())});
+let retried=null;a.addEventListener('error',()=>{const t=cur;if(!t||!a.error||a.error.code!==2||retried===t)return;retried=t;const at=a.currentTime,old=url;url=URL.createObjectURL(t.blob);setSrc(url,'повторное открытие после ошибки чтения');URL.revokeObjectURL(old);a.addEventListener('loadedmetadata',()=>{a.currentTime=at},{once:true});safePlay('повторное открытие файла')});
 let beat=0,saved=0;a.addEventListener('timeupdate',()=>{if(a.paused)return;const n=Date.now();if(document.hidden&&beat&&n-beat>8000)log('bg','Приложение было заморожено около '+Math.round((n-beat)/1000)+' с',state());beat=n;if(n-saved>5000){saved=n;pref('alive',JSON.stringify({t:n,track:cur&&cur.name,hidden:document.hidden}))}});
 a.addEventListener('playing',()=>{beat=Date.now();saved=0});
 try{const x=JSON.parse(pref('alive')||'null');if(x)log('bg','Прошлый раз приложение выгрузили во время игры (уведомление при этом пропадает)',{когда:new Date(x.t).toLocaleString('ru-RU'),трек:x.track,фон:x.hidden,discarded:!!document.wasDiscarded})}catch(e){}pref('alive','');
