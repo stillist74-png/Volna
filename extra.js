@@ -44,7 +44,7 @@ const cc=el('div','glass');cc.style.padding='14px';cc.append(bar);const lw=el('d
 o.append(info,cc,hint,stamp,tools,pa,stt,lw);
 const status=m=>{stt.textContent=m};
 const serialize=()=>meta.concat(rows.filter(r=>r.t!=null||r.x.trim()).map(r=>r.t==null?r.x.trim():'['+fmtT(r.t)+']'+r.x.trim())).join('\n');
-function save(){clearTimeout(tmr);tmr=0;t.lrc=serialize();put('t',t);if(cur===t)lyrics(t.lrc);status('Сохранено в '+new Date().toLocaleTimeString('ru-RU'));if(window.checkAch)window.checkAch()}
+function save(){clearTimeout(tmr);tmr=0;const nx=serialize();if(nx!==t.lrc)delete t.off;t.lrc=nx;put('t',t);if(cur===t)lyrics(t.lrc);status('Сохранено в '+new Date().toLocaleTimeString('ru-RU'));if(window.checkAch)window.checkAch()}
 function dirty(){status('Сохраняю…');clearTimeout(tmr);tmr=setTimeout(save,600)}
 function pick(i){sel=i;[...list.children].forEach((c,k)=>c.classList.toggle('sel',k===i))}
 function rowEl(r,i){const d=el('div','erow'+(i===sel?' sel':'')),pl=el('button','','▶'),ti=el('input','et'),tx=el('input','ex'),de=el('button','','✕');
@@ -72,7 +72,7 @@ window.__ed={rows:()=>rows,sel:()=>sel,save}}
 /* ===================== ПОИСК ТЕКСТОВ ===================== */
 const srcBase=()=>pref('src')==='custom'?(pref('srcUrl')||'').trim().replace(/\/+$/,''):'https://lrclib.net';
 async function explain(e,base,T0){const ms=Math.round(performance.now()-T0);
-if(e&&e.name==='AbortError')return Object.assign(new Error('Сервер не ответил за 25 секунд. Попробуй ещё раз позже.'),{_d:{ms,type:'timeout'}});
+if(e&&e.name==='AbortError')return Object.assign(new Error('Сервер не ответил за 20 секунд. Попробуй ещё раз позже.'),{_d:{ms,type:'timeout'}});
 if(e instanceof SyntaxError)return Object.assign(new Error('Сервер прислал непонятный ответ'),{_d:{ms,type:'json'}});
 if(/Failed to fetch|NetworkError|Load failed/i.test(e&&e.message)){let probe='unreachable';
 try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);await fetch(base+'/api/search?track_name=ping',{mode:'no-cors',signal:ac.signal});clearTimeout(tm);probe='reachable'}catch(e2){}
@@ -125,7 +125,7 @@ const alt=el('div','row'),web=el('button','','Найти в Google'),own=el('but
 web.onclick=()=>window.open('https://www.google.com/search?q='+encodeURIComponent((f2.value+' '+f1.value+' текст песни').trim()),'_blank','noopener');
 own.onclick=()=>{P.o.remove();openEditor(t);const b=[...document.querySelectorAll('#ed button')].find(x=>x.textContent==='Вставить текст');if(b)b.click()};
 o.append(f1,f2,srcl,go,out,alt,note);
-async function run(){out.textContent='';for(let k=0;k<3;k++){const c=el('div','res sk');c.append(el('div','skel'),el('div','skel'),el('div','skel'));out.append(c)}out.append(el('small','hint','Ищу… Сервер иногда отвечает медленно, подожди до 25 секунд.'));go.disabled=true;
+async function run(){out.textContent='';for(let k=0;k<3;k++){const c=el('div','res sk');c.append(el('div','skel'),el('div','skel'),el('div','skel'));out.append(c)}out.append(el('small','hint','Ищу… Сервер иногда отвечает медленно, подожди до 20 секунд.'));go.disabled=true;
 try{const d=isFinite(a.duration)?a.duration:0,res=await lrcSearch(f1.value.trim(),f2.value.trim(),d);out.textContent='';
 if(!res.length){out.append(el('div','note','Ничего не нашлось. Проверь название и исполнителя. Или найди текст в Google, скопируй его и нажми «Вставить свой текст».'));return}
 for(const r of res)out.append(card(r,d))}
@@ -142,7 +142,7 @@ let open=false;c.onclick=ev=>{if(ev.target.tagName==='BUTTON')return;if(open)ret
 const body=(syn||pl).split(/\r?\n/).map(x=>x.replace(/\[[^\]]*\]/g,'').trim()).filter(Boolean);
 const pv=el('small','',body.slice(0,3).join(' / ')+(body.length>3?' …':''));pv.style.cssText='display:block;margin:10px 0';
 const row=el('div','row'),ok=el('button','fill',t.lrc?'Заменить текст трека':'Использовать');row.append(ok);
-const apply=(txt,ed)=>{t.lrc=txt;put('t',t);if(cur===t)lyrics(t.lrc);log('lyrics','Текст применён',{track:t.name,synced:!!syn,src:pref('src')||'lrclib'});if(window.checkAch)window.checkAch();P.o.remove();if(ed)openEditor(t);else toast('Текст добавлен')};
+const apply=(txt,ed)=>{t.lrc=txt;delete t.off;put('t',t);if(cur===t)lyrics(t.lrc);log('lyrics','Текст применён',{track:t.name,synced:!!syn,src:pref('src')||'lrclib'});if(window.checkAch)window.checkAch();P.o.remove();if(ed)openEditor(t);else toast('Текст добавлен')};
 ok.onclick=()=>apply(syn||pl,false);
 if(!syn){const e2=el('button','','Использовать и расставить метки');e2.onclick=()=>apply(pl,true);row.append(e2)}
 c.append(pv,row)};
@@ -224,8 +224,8 @@ L.push('Волна: отчёт об ошибках','Дата: '+n.toLocaleStrin
 'Треков: '+tracks.length+'; плейлистов: '+lists.length,
 'Форматы: '+[['mp3','audio/mpeg'],['m4a','audio/mp4; codecs="mp4a.40.2"'],['flac','audio/flac'],['ogg','audio/ogg; codecs="vorbis"'],['opus','audio/ogg; codecs="opus"'],['wav','audio/wav']].map(([k,m])=>k+': '+(pr.canPlayType(m)||'нет')).join(', '));
 if(cur)L.push('Текущий трек: '+cur.name+' ('+((cur.blob&&cur.blob.type)||'тип неизвестен')+', '+Math.round(((cur.blob&&cur.blob.size)||0)/1024)+' КБ, длительность '+(isFinite(a.duration)?Math.round(a.duration)+' с':'неизвестна')+')');
-L.push('Настройки: переход '+xfT+' с, эквалайзер '+eq.p,'','Журнал (последние 60):');
-for(const e of LOG.slice(-60))L.push(new Date(e.t).toLocaleString('ru-RU')+' ['+e.k+'] '+e.m+(e.d?' '+JSON.stringify(e.d):''));
+L.push('Настройки: переход '+xfT+' с, эквалайзер '+(eq.on?'вкл':'выкл')+' ('+eq.p+')','Сейчас: '+JSON.stringify(Object.assign(state(),{пауза:a.paused})),'','Журнал (последние 150):');
+for(const e of LOG.slice(-150))L.push(new Date(e.t).toLocaleString('ru-RU')+' ['+e.k+'] '+e.m+(e.d?' '+JSON.stringify(e.d):''));
 if(!LOG.length)L.push('(пусто)');
 return L.join('\n')}
 async function copyText(s){try{await navigator.clipboard.writeText(s);return true}catch(e){try{const t=document.createElement('textarea');t.value=s;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();return ok}catch(e2){return false}}}
