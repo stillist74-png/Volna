@@ -1,5 +1,5 @@
-const V='volna-v12';
-const SHELL=['./','./index.html','./app.js','./extra.js','./manifest.webmanifest','./favicon-32.png','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const V='volna-v13';
+const SHELL=['./','./index.html','./diag.js','./app.js','./extra.js','./manifest.webmanifest','./favicon-32.png','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('volna-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
