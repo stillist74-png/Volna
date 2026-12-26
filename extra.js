@@ -227,6 +227,7 @@ if(cur)L.push('Текущий трек: '+cur.name+' ('+((cur.blob&&cur.blob.typ
 L.push('Настройки: переход '+xfT+' с, эквалайзер '+(eq.on?'вкл':'выкл')+' ('+eq.p+')','Сейчас: '+JSON.stringify(Object.assign(state(),{пауза:a.paused})),'','Журнал (последние 150):');
 for(const e of LOG.slice(-150))L.push(new Date(e.t).toLocaleString('ru-RU')+' ['+e.k+'] '+e.m+(e.d?' '+JSON.stringify(e.d):''));
 if(!LOG.length)L.push('(пусто)');
+if(window.DIAG)L.push('',DIAG.text());
 return L.join('\n')}
 async function copyText(s){try{await navigator.clipboard.writeText(s);return true}catch(e){try{const t=document.createElement('textarea');t.value=s;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();return ok}catch(e2){return false}}}
 function saveText(s,name){const u=URL.createObjectURL(new Blob([s],{type:'text/plain;charset=utf-8'})),l=document.createElement('a');l.href=u;l.download=name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
@@ -237,7 +238,7 @@ const draw=()=>{list.textContent='';if(!LOG.length){list.append(emptyBox('✓','
 for(const e of LOG.slice().reverse()){const d=el('div','lg lgc'),sev=['play','js','db'].includes(e.k)?'err':'warn';d.append(el('span','badge '+sev,e.k),el('small','',new Date(e.t).toLocaleString('ru-RU')),el('br'),el('span','',e.m));if(e.d)d.append(el('br'),el('small','',JSON.stringify(e.d)));list.append(d)}};
 cp.onclick=async()=>{msg.textContent=(await copyText(report()))?'Отчёт скопирован. Вставь его в сообщение.':'Не получилось скопировать. Сохрани отчёт в файл.'};
 sv.onclick=()=>{saveText(report(),'volna-report.txt');msg.textContent='Файл volna-report.txt сохранён в загрузки.'};
-twoTap(cl,'Точно очистить? Нажми ещё раз',()=>{LOG=[];pref('vlog','[]');draw();msg.textContent='Журнал очищен.'});
+twoTap(cl,'Точно очистить? Нажми ещё раз',()=>{LOG=[];pref('vlog','[]');if(window.DIAG)DIAG.clear();draw();msg.textContent='Журнал очищен.'});
 o.append(bar,msg,list);draw()}
 
 /* ===================== НАСТРОЙКИ И КНОПКИ ===================== */
