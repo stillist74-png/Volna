@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),a=$('a');
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 let dbReady=false,enter=true,db,tracks=[],lists=[],cur=null,queue=[],onlyFav=false,shuffle=false,repeat=false,url,timer,lines=[],active=-1,openPl=null;
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
-const APPV='2026.12.26-8';
+const APPV='2026.12.26-9';
 let LOG=[];try{LOG=JSON.parse(pref('vlog')||'[]')}catch(e){}
 function log(k,m,d){try{const e={t:Date.now(),k,m:String(m).slice(0,300)};if(d)e.d=d;LOG.push(e);if(LOG.length>300)LOG=LOG.slice(-300);pref('vlog',JSON.stringify(LOG))}catch(e){}}
 const pend=[];const put=(s,o)=>{if(!db){pend.push([s,o]);return}try{db.transaction(s,'readwrite').objectStore(s).put(o).onerror=()=>{log('db','Не удалось сохранить в базу (возможно, кончилось место)');$('msg').textContent='Не удалось сохранить: возможно, кончилось место.'}}catch(e){log('db','Ошибка записи в базу: '+(e&&e.message));$('msg').textContent='Не удалось сохранить.'}};
@@ -420,11 +420,14 @@ setTimeout(()=>{if(n===seq&&switching&&!wantStop){switching=false;log('play','Т
 let again=0;
 a.addEventListener('pause',()=>{if(a.ended){log('stop','Трек закончился',info());return}
 if(!a.paused){log('stream','Пауза из-за смены источника (норма)',info());return}
-const why=wantStop;log('stop',why?'Пауза: '+why:'Пауза без нажатия в приложении',info());pref('alive','');
+const why=wantStop;log('stop',why?'Пауза: '+why:'Пауза без нажатия в приложении',Object.assign(info(),{'мс после старта':playedAt?Date.now()-playedAt:null}));pref('alive','');
 if(why){switching=false;return}
 if(switching&&again!==seq){const n=again=seq;setTimeout(()=>{if(n===seq&&a.paused&&!wantStop)safePlay('одна повторная попытка после паузы при смене трека')},300)}
 else if(switching){switching=false;if('mediaSession'in navigator)navigator.mediaSession.playbackState='paused'}});
-a.addEventListener('playing',()=>{switching=false;log('stream','Играет',info())});
+let playedAt=0;a.addEventListener('playing',()=>{switching=false;playedAt=Date.now();log('stream','Играет',info())});
+/* при выключенном экране переключаемся до конца трека, чтобы плеер не останавливался на стыке */
+a.addEventListener('timeupdate',()=>{if(!document.hidden||repeat||switching||a.paused||!(a.duration>5))return;const left=a.duration-a.currentTime;if(left>0&&left<=.6){srcWhy='конец трека, заранее (экран выключен)';step(1)}});
+$('rep').addEventListener('click',()=>{a.loop=repeat});
 for(const ev of ['loadstart','emptied','abort','error'])a.addEventListener(ev,()=>log('stream',ev+(ev==='error'?' (код '+(a.error&&a.error.code)+')':''),info()));
 for(const ev of ['stalled','waiting'])a.addEventListener(ev,()=>{if(cur&&document.hidden)log('stream',ev,info())});
 let retried=null;a.addEventListener('error',()=>{const t=cur;if(!t||!a.error||a.error.code!==2||retried===t)return;retried=t;const at=a.currentTime,old=url;url=URL.createObjectURL(t.blob);setSrc(url,'повторное открытие после ошибки чтения');URL.revokeObjectURL(old);a.addEventListener('loadedmetadata',()=>{a.currentTime=at},{once:true});safePlay('повторное открытие файла')});
