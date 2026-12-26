@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),a=$('a');
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 let dbReady=false,enter=true,db,tracks=[],lists=[],cur=null,queue=[],onlyFav=false,shuffle=false,repeat=false,url,timer,lines=[],active=-1,openPl=null;
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
-const APPV='2026.12.26-9';
+const APPV='2026.12.26-10';
 let LOG=[];try{LOG=JSON.parse(pref('vlog')||'[]')}catch(e){}
 function log(k,m,d){try{const e={t:Date.now(),k,m:String(m).slice(0,300)};if(d)e.d=d;LOG.push(e);if(LOG.length>300)LOG=LOG.slice(-300);pref('vlog',JSON.stringify(LOG))}catch(e){}}
 const pend=[];const put=(s,o)=>{if(!db){pend.push([s,o]);return}try{db.transaction(s,'readwrite').objectStore(s).put(o).onerror=()=>{log('db','Не удалось сохранить в базу (возможно, кончилось место)');$('msg').textContent='Не удалось сохранить: возможно, кончилось место.'}}catch(e){log('db','Ошибка записи в базу: '+(e&&e.message));$('msg').textContent='Не удалось сохранить.'}};
