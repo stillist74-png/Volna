@@ -1,0 +1,30 @@
+name: AudioProbe APK
+on:
+  workflow_dispatch:
+  push:
+    paths: ['*.kt', '*.kts', 'AndroidManifest.xml', 'gradle.properties', '.github/workflows/apk.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Разложить файлы из корня по папкам
+        run: |
+          mkdir -p android-test/app/src/main/java/probe
+          cp settings.gradle.kts gradle.properties android-test/
+          cp build.gradle.kts android-test/app/
+          cp AndroidManifest.xml android-test/app/src/main/
+          cp Log.kt PlayService.kt MainActivity.kt android-test/app/src/main/java/probe/
+      - run: gradle -p android-test :app:assembleDebug --no-daemon
+      - run: mv android-test/app/build/outputs/apk/debug/app-debug.apk AudioProbe.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          path: AudioProbe.apk
+          archive: false
